@@ -85,21 +85,20 @@ public sealed partial class EfMcopStore
         Guid objectId,
         CancellationToken cancellationToken)
     {
-        var relationships = await context.ManagedRelationships.AsNoTracking()
-            .Where(item => item.TenantId == tenantId
-                && item.SourceObjectId == objectId
-                && item.DeletedAt == null)
+        var relationships = await (
+            from relationship in context.ManagedRelationships.AsNoTracking()
+            where relationship.TenantId == tenantId
+                && relationship.SourceObjectId == objectId
+                && relationship.DeletedAt == null
+            join target in context.ManagedObjects.AsNoTracking()
+                on new { relationship.TenantId, Id = relationship.TargetObjectId }
+                equals new { target.TenantId, target.Id }
+            select new IdentityRelationshipData(relationship, target))
             .ToListAsync(cancellationToken);
-        var targetIds = relationships.Select(item => item.TargetObjectId).Distinct().ToArray();
-        var targets = await context.ManagedObjects.AsNoTracking()
-            .Where(item => item.TenantId == tenantId && targetIds.Contains(item.Id))
-            .ToDictionaryAsync(item => item.Id, cancellationToken);
         return relationships
-            .Where(item => targets.ContainsKey(item.TargetObjectId))
-            .OrderBy(item => item.RelationshipType, StringComparer.Ordinal)
-            .ThenBy(item => item.ProjectionType, StringComparer.Ordinal)
-            .ThenBy(item => targets[item.TargetObjectId].DisplayName, StringComparer.OrdinalIgnoreCase)
-            .Select(item => new IdentityRelationshipData(item, targets[item.TargetObjectId]))
+            .OrderBy(item => item.Relationship.RelationshipType, StringComparer.Ordinal)
+            .ThenBy(item => item.Relationship.ProjectionType, StringComparer.Ordinal)
+            .ThenBy(item => item.Target.DisplayName, StringComparer.OrdinalIgnoreCase)
             .ToArray();
     }
 
