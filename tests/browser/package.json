@@ -1,0 +1,14 @@
+{
+  "name": "@mcop/browser-tests",
+  "private": true,
+  "version": "2.0.0-rc.10",
+  "engines": {
+    "node": "24.14.0"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.12.1",
+    "@playwright/test": "1.61.1",
+    "agent-browser": "0.31.2",
+    "typescript": "5.9.3"
+  }
+}

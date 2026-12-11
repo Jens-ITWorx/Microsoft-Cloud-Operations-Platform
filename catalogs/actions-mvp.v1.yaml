@@ -1,0 +1,702 @@
+version: 1
+actions:
+- code: ACT-PLAT-001
+  version: 1
+  name: Provider verbinden
+  targetTypes:
+  - platform.providerConnection
+  executor: platform-service
+  provider: dynamic
+  capability: provider.connect
+  risk: medium
+  reversibility: full
+  confirmation: standard
+  input:
+    providerCode: string
+    tenantExternalId: guid
+    reason: string
+  prechecks:
+  - platformAdmin
+  - tenantMatch
+  - supportedProvider
+  - secureAuthFlow
+  validation: providerHealthAndTenantValidated
+  compensation: ACT-PLAT-002
+- code: ACT-PLAT-002
+  version: 1
+  name: Provider ontkoppelen
+  targetTypes:
+  - platform.providerConnection
+  executor: platform-service
+  provider: dynamic
+  capability: provider.disconnect
+  risk: medium
+  reversibility: limited
+  confirmation: strong
+  input:
+    providerCode: string
+    reason: string
+  prechecks:
+  - platformAdmin
+  - activeJobsAndWorkflows
+  - captureConnectionState
+  validation: localSessionRemovedAndCapabilitiesUnavailable
+  compensation: explicitReconnect
+- code: ACT-PLAT-003
+  version: 1
+  name: Capabilities vernieuwen
+  targetTypes:
+  - platform.providerConnection
+  executor: platform-service
+  provider: dynamic
+  capability: capability.refresh
+  risk: low
+  reversibility: none
+  confirmation: none
+  input: {}
+  prechecks:
+  - providerConfigured
+  validation: capabilityCheckTimestampUpdated
+  compensation: null
+- code: ACT-PLAT-004
+  version: 1
+  name: Beschermd object toevoegen
+  targetTypes:
+  - '*'
+  executor: platform-service
+  provider: platform
+  capability: protectedObject.manage
+  risk: high
+  reversibility: full
+  confirmation: strong
+  input:
+    objectId: uuid
+    protectionLevel: enum
+    blockedActions: array<string>
+    reason: string
+  prechecks:
+  - platformAdmin
+  - objectTenantMatch
+  - protectionPolicyValid
+  validation: protectedObjectRuleActive
+  compensation: futureExplicitProtectionRemoval
+- code: ACT-USER-001
+  version: 1
+  name: Aanmelding blokkeren
+  targetTypes:
+  - identity.user
+  executor: dotnet-provider
+  provider: graph
+  capability: user.disable
+  risk: medium
+  reversibility: full
+  confirmation: standard
+  input:
+    reason: string
+  prechecks:
+  - tenantMatch
+  - liveRefresh
+  - sourceOfAuthority
+  - protectedObject
+  - currentActor
+  - privilegedAwareness
+  validation: accountEnabled == false
+  compensation: ACT-USER-002
+- code: ACT-USER-002
+  version: 1
+  name: Aanmelding activeren
+  targetTypes:
+  - identity.user
+  executor: dotnet-provider
+  provider: graph
+  capability: user.enable
+  risk: medium
+  reversibility: full
+  confirmation: standard
+  input:
+    reason: string
+  prechecks:
+  - tenantMatch
+  - liveRefresh
+  - protectedObject
+  validation: accountEnabled == true
+  compensation: ACT-USER-001
+- code: ACT-USER-003
+  version: 1
+  name: Sessies intrekken
+  targetTypes:
+  - identity.user
+  executor: dotnet-provider
+  provider: graph
+  capability: user.revokeSessions
+  risk: medium
+  reversibility: none
+  confirmation: standard
+  input:
+    reason: string
+  prechecks:
+  - tenantMatch
+  - liveRefresh
+  - protectedObject
+  validation: providerAccepted
+  compensation: null
+- code: ACT-USER-004
+  version: 1
+  name: Gebruikslocatie instellen
+  targetTypes:
+  - identity.user
+  executor: dotnet-provider
+  provider: graph
+  capability: user.profile.manage
+  risk: low
+  reversibility: full
+  confirmation: standard
+  input:
+    usageLocation: ISO-3166-1-alpha2
+    reason: string
+  prechecks:
+  - sourceOfAuthority
+  - protectedObject
+  validation: usageLocation == requested
+  compensation: restorePreviousValue
+- code: ACT-USER-005
+  version: 1
+  name: Basisprofiel aanpassen
+  targetTypes:
+  - identity.user
+  executor: dotnet-provider
+  provider: graph
+  capability: user.profile.manage
+  risk: low
+  reversibility: full
+  confirmation: standard
+  input:
+    department: optional string
+    jobTitle: optional string
+    officeLocation: optional string
+    managerObjectId: optional uuid
+    reason: string
+  prechecks:
+  - sourceOfAuthorityPerField
+  - protectedObject
+  validation: requestedFieldsMatch
+  compensation: restorePreviousValues
+- code: ACT-USER-006
+  version: 1
+  name: Cloudgebruiker aanmaken
+  targetTypes:
+  - identity.user:new
+  executor: dotnet-provider
+  provider: graph
+  capability: user.create
+  risk: medium
+  reversibility: limited
+  confirmation: strong
+  input:
+    userPrincipalName: email
+    displayName: string
+    mailNickname: string
+    givenName: string
+    surname: string
+    usageLocation: ISO-3166-1-alpha2
+    reason: string
+  prechecks:
+  - uniqueUpn
+  - acceptedDomain
+  - usageLocation
+  - protectedNamingPolicy
+  validation: userReadableAndEnabled
+  compensation: explicitDisableAndRetirementPlan
+  sensitiveResult: oneTimeTemporaryCredentialNeverLoggedOrPersisted
+- code: ACT-GROUP-001
+  version: 1
+  name: Groepslid toevoegen
+  targetTypes:
+  - identity.group
+  executor: dotnet-provider
+  provider: graph
+  capability: group.member.manage
+  risk: medium
+  reversibility: full
+  confirmation: standard
+  input:
+    memberObjectId: uuid
+    reason: string
+  prechecks:
+  - directMembershipSupported
+  - notDynamic
+  - cycleCheck
+  - protectedObject
+  validation: directMembershipExists
+  compensation: ACT-GROUP-002
+- code: ACT-GROUP-002
+  version: 1
+  name: Groepslid verwijderen
+  targetTypes:
+  - identity.group
+  executor: dotnet-provider
+  provider: graph
+  capability: group.member.manage
+  risk: medium
+  reversibility: full
+  confirmation: strong
+  input:
+    memberObjectId: uuid
+    reason: string
+  prechecks:
+  - directMembershipSupported
+  - licenseAndAccessImpact
+  - protectedObject
+  validation: directMembershipAbsent
+  compensation: ACT-GROUP-001
+- code: ACT-LIC-001
+  version: 1
+  name: Licentie toekennen
+  targetTypes:
+  - identity.user
+  executor: dotnet-provider
+  provider: graph
+  capability: license.assign
+  risk: medium
+  reversibility: limited
+  confirmation: standard
+  input:
+    skuId: string
+    disabledPlanIds: array<string>
+    reason: string
+  prechecks:
+  - usageLocation
+  - availableCapacity
+  - assignmentSource
+  - conflicts
+  - protectedObject
+  validation: directAssignmentPresentOrPending
+  compensation: ACT-LIC-002
+- code: ACT-LIC-002
+  version: 1
+  name: Licentie verwijderen
+  targetTypes:
+  - identity.user
+  executor: dotnet-provider
+  provider: graph
+  capability: license.assign
+  risk: high
+  reversibility: limited
+  confirmation: strong
+  input:
+    skuId: string
+    reason: string
+  prechecks:
+  - directAssignmentOnly
+  - mailboxAndServiceImpact
+  - protectedObject
+  validation: directAssignmentAbsent
+  compensation: ACT-LIC-001
+- code: ACT-MBX-001
+  version: 1
+  name: Full Access toevoegen
+  targetTypes:
+  - exchange.mailbox
+  executor: powershell-worker
+  provider: exchange
+  capability: mailbox.delegation.manage
+  risk: high
+  reversibility: full
+  confirmation: strong
+  input:
+    trusteeExternalId: string
+    autoMapping: boolean
+    reason: string
+  prechecks:
+  - mailboxLive
+  - trusteeResolved
+  - protectedObject
+  validation: fullAccessPermissionExists
+  compensation: ACT-MBX-002
+- code: ACT-MBX-002
+  version: 1
+  name: Full Access verwijderen
+  targetTypes:
+  - exchange.mailbox
+  executor: powershell-worker
+  provider: exchange
+  capability: mailbox.delegation.manage
+  risk: high
+  reversibility: full
+  confirmation: strong
+  input:
+    trusteeExternalId: string
+    reason: string
+  prechecks:
+  - mailboxLive
+  - trusteeResolved
+  - impact
+  validation: fullAccessPermissionAbsent
+  compensation: ACT-MBX-001
+- code: ACT-MBX-003
+  version: 1
+  name: Send As toevoegen
+  targetTypes:
+  - exchange.mailbox
+  executor: powershell-worker
+  provider: exchange
+  capability: mailbox.delegation.manage
+  risk: high
+  reversibility: full
+  confirmation: strong
+  input:
+    trusteeExternalId: string
+    reason: string
+  prechecks:
+  - mailboxLive
+  - trusteeResolved
+  validation: sendAsExists
+  compensation: ACT-MBX-004
+- code: ACT-MBX-004
+  version: 1
+  name: Send As verwijderen
+  targetTypes:
+  - exchange.mailbox
+  executor: powershell-worker
+  provider: exchange
+  capability: mailbox.delegation.manage
+  risk: high
+  reversibility: full
+  confirmation: strong
+  input:
+    trusteeExternalId: string
+    reason: string
+  prechecks:
+  - mailboxLive
+  - trusteeResolved
+  validation: sendAsAbsent
+  compensation: ACT-MBX-003
+- code: ACT-MBX-005
+  version: 1
+  name: Send on Behalf toevoegen
+  targetTypes:
+  - exchange.mailbox
+  executor: powershell-worker
+  provider: exchange
+  capability: mailbox.delegation.manage
+  risk: high
+  reversibility: full
+  confirmation: strong
+  input:
+    trusteeExternalId: string
+    reason: string
+  prechecks:
+  - mailboxLive
+  - trusteeResolved
+  validation: sendOnBehalfExists
+  compensation: ACT-MBX-006
+- code: ACT-MBX-006
+  version: 1
+  name: Send on Behalf verwijderen
+  targetTypes:
+  - exchange.mailbox
+  executor: powershell-worker
+  provider: exchange
+  capability: mailbox.delegation.manage
+  risk: high
+  reversibility: full
+  confirmation: strong
+  input:
+    trusteeExternalId: string
+    reason: string
+  prechecks:
+  - mailboxLive
+  - trusteeResolved
+  validation: sendOnBehalfAbsent
+  compensation: ACT-MBX-005
+- code: ACT-MBX-007
+  version: 1
+  name: Mailboxalias toevoegen
+  targetTypes:
+  - exchange.mailbox
+  executor: powershell-worker
+  provider: exchange
+  capability: mailbox.alias.manage
+  risk: medium
+  reversibility: full
+  confirmation: standard
+  input:
+    smtpAddress: email
+    reason: string
+  prechecks:
+  - acceptedDomain
+  - uniqueAddress
+  - notPrimary
+  validation: aliasExists
+  compensation: ACT-MBX-008
+- code: ACT-MBX-008
+  version: 1
+  name: Mailboxalias verwijderen
+  targetTypes:
+  - exchange.mailbox
+  executor: powershell-worker
+  provider: exchange
+  capability: mailbox.alias.manage
+  risk: medium
+  reversibility: full
+  confirmation: strong
+  input:
+    smtpAddress: email
+    reason: string
+  prechecks:
+  - notPrimary
+  - dependencyWarning
+  validation: aliasAbsent
+  compensation: ACT-MBX-007
+- code: ACT-MBX-009
+  version: 1
+  name: Externe forwarding uitschakelen
+  targetTypes:
+  - exchange.mailbox
+  executor: powershell-worker
+  provider: exchange
+  capability: mailbox.forwarding.manage
+  risk: medium
+  reversibility: full
+  confirmation: standard
+  input:
+    reason: string
+  prechecks:
+  - forwardingEnabled
+  - captureEvidence
+  validation: forwardingDisabled
+  compensation: restorePreviousForwardingOnlyByExplicitAction
+- code: ACT-MBX-010
+  version: 1
+  name: Omzetten naar gedeelde mailbox
+  targetTypes:
+  - exchange.mailbox
+  executor: powershell-worker
+  provider: exchange
+  capability: mailbox.type.manage
+  risk: high
+  reversibility: limited
+  confirmation: strong
+  input:
+    reason: string
+  prechecks:
+  - workflowOnly
+  - mailboxSize
+  - archiveHoldLicensing
+  validation: mailboxTypeShared
+  compensation: manualOrExplicitInverse
+- code: ACT-AZVM-001
+  version: 1
+  name: Virtuele machine starten
+  targetTypes:
+  - azure.virtualMachine
+  executor: dotnet-provider
+  provider: azure
+  capability: azure.vm.operate
+  risk: medium
+  reversibility: full
+  confirmation: standard
+  input:
+    reason: string
+  prechecks:
+  - explicitSubscription
+  - livePowerState
+  - protectedObject
+  validation: powerStateRunning
+  compensation: ACT-AZVM-002
+- code: ACT-AZVM-002
+  version: 1
+  name: Virtuele machine dealloceren
+  targetTypes:
+  - azure.virtualMachine
+  executor: dotnet-provider
+  provider: azure
+  capability: azure.vm.operate
+  risk: high
+  reversibility: limited
+  confirmation: typed
+  input:
+    reason: string
+  prechecks:
+  - explicitSubscription
+  - livePowerState
+  - environmentImpact
+  - relationships
+  validation: powerStateDeallocated
+  compensation: ACT-AZVM-001
+- code: ACT-AZVM-003
+  version: 1
+  name: Virtuele machine opnieuw starten
+  targetTypes:
+  - azure.virtualMachine
+  executor: dotnet-provider
+  provider: azure
+  capability: azure.vm.operate
+  risk: high
+  reversibility: none
+  confirmation: typed
+  input:
+    reason: string
+  prechecks:
+  - explicitSubscription
+  - livePowerState
+  - environmentImpact
+  - relationships
+  validation: providerAcceptedAndRunning
+  compensation: null
+- code: ACT-SYNC-001
+  version: 1
+  name: Object vernieuwen
+  targetTypes:
+  - '*'
+  executor: dotnet-provider
+  provider: dynamic
+  capability: object.refresh
+  risk: low
+  reversibility: none
+  confirmation: none
+  input: {}
+  prechecks:
+  - readCapability
+  validation: freshnessUpdated
+  compensation: null
+- code: ACT-MBX-011
+  version: 1
+  name: Mailboxforwarding configureren
+  targetTypes:
+  - exchange.mailbox
+  executor: powershell-worker
+  provider: exchange
+  capability: mailbox.forwarding.manage
+  risk: high
+  reversibility: full
+  confirmation: strong
+  input:
+    target: resolved internal recipient or approved SMTP address
+    deliverToMailboxAndForward: boolean
+    reason: string
+  prechecks:
+  - workflowOrPolicyAllowed
+  - targetResolved
+  - externalDestinationPolicy
+  - capturePreviousState
+  validation: forwardingMatchesRequest
+  compensation: restorePreviousForwarding
+- code: ACT-MBX-012
+  version: 1
+  name: Automatisch antwoord configureren
+  targetTypes:
+  - exchange.mailbox
+  executor: powershell-worker
+  provider: exchange
+  capability: mailbox.autoReply.manage
+  risk: medium
+  reversibility: full
+  confirmation: standard
+  input:
+    internalMessage: string
+    externalMessage: optional string
+    audience: internalOnly or all
+    schedule: optional interval
+    reason: string
+  prechecks:
+  - messageLengthAndContent
+  - externalAudiencePolicy
+  - capturePreviousState
+  validation: autoReplyMatchesRequest
+  compensation: restorePreviousAutoReply
+- code: ACT-SYNC-002
+  version: 1
+  name: Providerinventaris starten
+  targetTypes:
+  - platform.providerConnection
+  executor: platform-service
+  provider: dynamic
+  capability: inventory.start
+  risk: low
+  reversibility: none
+  confirmation: none
+  input:
+    scope: optional string
+    mode: full or delta or scoped
+  prechecks:
+  - providerReadCapability
+  - noConflictingSync
+  validation: syncRunCreatedAndProgressing
+  compensation: cancelSyncRun
+- code: ACT-FND-001
+  version: 1
+  name: Finding toewijzen
+  targetTypes:
+  - platform.finding
+  executor: platform-service
+  provider: platform
+  capability: finding.manage
+  risk: low
+  reversibility: full
+  confirmation: standard
+  input:
+    assigneeId: uuid
+    reason: optional string
+  prechecks:
+  - findingExists
+  - assigneeAllowed
+  validation: findingAssigneeMatches
+  compensation: restorePreviousAssignee
+- code: ACT-FND-002
+  version: 1
+  name: Finding oplossen
+  targetTypes:
+  - platform.finding
+  executor: platform-service
+  provider: platform
+  capability: finding.manage
+  risk: medium
+  reversibility: limited
+  confirmation: standard
+  input:
+    resolutionReason: string
+  prechecks:
+  - freshRuleEvaluationOrExplicitReason
+  - noActiveEvidenceWithoutException
+  validation: findingResolvedOrReopenedByEvaluation
+  compensation: reopenFinding
+- code: ACT-FND-003
+  version: 1
+  name: Findings reconciliëren
+  targetTypes:
+  - platform.finding
+  executor: platform-service
+  provider: platform
+  capability: finding.reconcile.system
+  risk: low
+  reversibility: limited
+  confirmation: none
+  input:
+    evaluationRunId: uuid
+  prechecks:
+  - trustedRuleEvaluation
+  - systemActor
+  validation: findingSetMatchesEvaluation
+  compensation: rerunEvaluation
+- code: ACT-EXPORT-001
+  version: 1
+  name: Gefilterde gegevens exporteren
+  targetTypes:
+  - '*'
+  executor: platform-service
+  provider: platform
+  capability: export.create
+  risk: low
+  reversibility: none
+  confirmation: standard
+  input:
+    viewOrFilter: object
+    format: csv or json
+    purpose: string
+  prechecks:
+  - exportAuthorization
+  - classification
+  - rowAndFieldPolicy
+  validation: exportCreatedWithExpiryAndHash
+  compensation: expireExport

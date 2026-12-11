@@ -1,0 +1,33 @@
+code: WF-ONB-001
+version: 1
+name: Medewerker onboarden
+risk: medium
+steps:
+- id: validate-input
+  type: validate
+- id: duplicate-check
+  type: query
+- id: preflight
+  type: validate
+- id: preview
+  type: manualCheckpoint
+- id: create-user
+  type: action
+  action: ACT-USER-006
+- id: wait-user
+  type: wait
+- id: set-profile
+  type: action
+  action: ACT-USER-005
+- id: assign-licenses
+  type: action
+  action: ACT-LIC-001
+- id: add-groups
+  type: action
+  action: ACT-GROUP-001
+- id: wait-mailbox
+  type: wait
+- id: validate-final
+  type: validate
+- id: report
+  type: export

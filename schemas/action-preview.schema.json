@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ActionPreview",
+  "type": "object",
+  "required": [
+    "id",
+    "actionCode",
+    "targetSnapshot",
+    "currentState",
+    "proposedState",
+    "impact",
+    "guardrails",
+    "fingerprint",
+    "status",
+    "expiresAt"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "actionCode": {
+      "type": "string"
+    },
+    "targetSnapshot": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "currentState": {
+      "type": "object"
+    },
+    "proposedState": {
+      "type": "object"
+    },
+    "impact": {
+      "type": "object"
+    },
+    "guardrails": {
+      "type": "object"
+    },
+    "fingerprint": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "ready",
+        "blocked",
+        "expired",
+        "stale"
+      ]
+    },
+    "expiresAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,31 @@
+code: WF-OFF-001
+version: 1
+name: Medewerker offboarden
+risk: high
+steps:
+  - id: live-snapshot
+    type: query
+  - id: protected-check
+    type: validate
+  - id: ownership-impact
+    type: query
+  - id: confirm
+    type: manualCheckpoint
+  - id: disable-user
+    type: action
+    action: ACT-USER-001
+  - id: revoke-sessions
+    type: action
+    action: ACT-USER-003
+  - id: process-mailbox
+    type: condition
+  - id: remove-selected-groups
+    type: action
+    action: ACT-GROUP-002
+  - id: remove-selected-licenses
+    type: action
+    action: ACT-LIC-002
+  - id: validate-final
+    type: validate
+  - id: report
+    type: export

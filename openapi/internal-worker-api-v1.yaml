@@ -1,0 +1,615 @@
+openapi: 3.1.0
+info:
+  title: MCOP Internal Worker Control Plane
+  version: 1.0.0
+  description: Niet-publiek typed control-planecontract. De worker heeft geen databasecredentials en accepteert geen willekeurige commands.
+servers:
+- url: /internal/v1
+security:
+- workerIdHeader: []
+  workerTimestampHeader: []
+  workerNonceHeader: []
+  workerDigestHeader: []
+  workerSignatureHeader: []
+paths:
+  /workers/register:
+    post:
+      operationId: registerWorker
+      summary: Registreer workeridentity, image en operationcatalogus
+      responses:
+        '200':
+          description: Registered
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkerRegistrationResult'
+        '400': &id001
+          description: Rejected
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalProblem'
+        '401': *id001
+        '409': *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkerRegistration'
+  /workers/{workerId}/heartbeat:
+    post:
+      operationId: workerHeartbeat
+      summary: Rapporteer workerhealth en vrije slots
+      responses:
+        '204':
+          description: Heartbeat accepted
+        '400': *id001
+        '401': *id001
+        '409': *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkerHeartbeat'
+      parameters:
+      - name: workerId
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+  /jobs/claim:
+    post:
+      operationId: claimJob
+      summary: Claim één compatible allowlisted joblease
+      responses:
+        '200':
+          description: Job claimed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobLease'
+        '204':
+          description: No compatible job
+        '401': *id001
+        '409': *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JobClaimRequest'
+  /jobs/{jobId}/heartbeat:
+    post:
+      operationId: jobHeartbeat
+      summary: Verleng actieve joblease
+      responses:
+        '204':
+          description: Lease extended
+        '400': *id001
+        '401': *id001
+        '409': *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JobHeartbeat'
+      parameters:
+      - &id002
+        name: jobId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /jobs/{jobId}/events:
+    post:
+      operationId: appendWorkerEvent
+      summary: Append een schema-gevalideerd progress/evidence/error-event
+      responses:
+        '202':
+          description: Event accepted
+        '400': *id001
+        '401': *id001
+        '409': *id001
+        '413': *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkerEvent'
+      parameters:
+      - *id002
+  /jobs/{jobId}/token-grants:
+    post:
+      operationId: issueJobCredentialEnvelope
+      summary: Lever een kortlevende, job/tenant/providergebonden sealed credential envelope
+      responses:
+        '200':
+          description: Credential envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CredentialEnvelope'
+        '401': *id001
+        '403': *id001
+        '409': *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CredentialGrantRequest'
+      parameters:
+      - *id002
+      description: De API revalideert actor, tenant, actionrun, lease, provider en capability vóór uitgifte. De response bevat nooit auditbare
+        plaintext credentialdata.
+  /jobs/{jobId}/cancellation:
+    get:
+      operationId: getCancellationState
+      summary: Lees of cancellation is aangevraagd
+      responses:
+        '200':
+          description: Cancellation state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CancellationState'
+        '401': *id001
+        '409': *id001
+      parameters:
+      - *id002
+  /jobs/{jobId}/complete:
+    post:
+      operationId: completeJob
+      summary: Voltooi job met result en validation hints
+      responses:
+        '204':
+          description: Completed
+        '400': *id001
+        '401': *id001
+        '409': *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JobCompletion'
+      parameters:
+      - *id002
+  /jobs/{jobId}/fail:
+    post:
+      operationId: failJob
+      summary: Rapporteer genormaliseerde definitieve jobfailure
+      responses:
+        '204':
+          description: Failure recorded
+        '400': *id001
+        '401': *id001
+        '409': *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JobFailure'
+      parameters:
+      - *id002
+components:
+  securitySchemes:
+    workerIdHeader:
+      type: apiKey
+      in: header
+      name: X-MCOP-Worker-Id
+    workerTimestampHeader:
+      type: apiKey
+      in: header
+      name: X-MCOP-Timestamp
+    workerNonceHeader:
+      type: apiKey
+      in: header
+      name: X-MCOP-Nonce
+    workerDigestHeader:
+      type: apiKey
+      in: header
+      name: Digest
+    workerSignatureHeader:
+      type: apiKey
+      in: header
+      name: X-MCOP-Signature
+  schemas:
+    WorkerRegistration:
+      type: object
+      required:
+      - workerId
+      - instanceId
+      - imageDigest
+      - catalogHash
+      - moduleLockHash
+      - contractVersions
+      - operations
+      properties:
+        workerId:
+          type: string
+        instanceId:
+          type: string
+          format: uuid
+        imageDigest:
+          type: string
+        catalogHash:
+          type: string
+        moduleLockHash:
+          type: string
+        contractVersions:
+          type: array
+          items:
+            type: string
+        operations:
+          type: array
+          items:
+            $ref: '#/components/schemas/SupportedOperation'
+        maxConcurrency:
+          type: integer
+          minimum: 1
+      additionalProperties: false
+    SupportedOperation:
+      type: object
+      required:
+      - code
+      - version
+      - provider
+      properties:
+        code:
+          type: string
+        version:
+          type: integer
+          minimum: 1
+        provider:
+          type: string
+      additionalProperties: false
+    WorkerRegistrationResult:
+      type: object
+      required:
+      - accepted
+      - serverTime
+      - heartbeatIntervalSeconds
+      properties:
+        accepted:
+          type: boolean
+        serverTime:
+          type: string
+          format: date-time
+        heartbeatIntervalSeconds:
+          type: integer
+          minimum: 1
+        reason:
+          type:
+          - string
+          - 'null'
+      additionalProperties: false
+    WorkerHeartbeat:
+      type: object
+      required:
+      - instanceId
+      - freeSlots
+      - status
+      - catalogHash
+      - moduleLockHash
+      properties:
+        instanceId:
+          type: string
+          format: uuid
+        freeSlots:
+          type: integer
+          minimum: 0
+        status:
+          enum:
+          - healthy
+          - degraded
+          - draining
+        catalogHash:
+          type: string
+        moduleLockHash:
+          type: string
+        diagnostics:
+          type: array
+          items:
+            type: string
+      additionalProperties: false
+    JobClaimRequest:
+      type: object
+      required:
+      - workerId
+      - instanceId
+      - freeSlots
+      - supportedOperations
+      properties:
+        workerId:
+          type: string
+        instanceId:
+          type: string
+          format: uuid
+        freeSlots:
+          type: integer
+          minimum: 1
+        supportedOperations:
+          type: array
+          items:
+            $ref: '#/components/schemas/SupportedOperation'
+      additionalProperties: false
+    JobLease:
+      type: object
+      required:
+      - jobId
+      - leaseId
+      - leaseExpiresAt
+      - executionGrant
+      - tenantContext
+      - provider
+      - operationCode
+      - operationVersion
+      - parameters
+      - correlationId
+      properties:
+        jobId:
+          type: string
+          format: uuid
+        leaseId:
+          type: string
+        leaseExpiresAt:
+          type: string
+          format: date-time
+        executionGrant:
+          type: string
+          writeOnly: true
+        tenantContext:
+          type: object
+          required:
+          - tenantId
+          - externalTenantId
+          properties:
+            tenantId:
+              type: string
+              format: uuid
+            externalTenantId:
+              type: string
+            environment:
+              type: string
+          additionalProperties: false
+        provider:
+          type: string
+        operationCode:
+          type: string
+        operationVersion:
+          type: integer
+          minimum: 1
+        parameters:
+          type: object
+          additionalProperties: true
+        timeoutSeconds:
+          type: integer
+          minimum: 1
+          maximum: 3600
+        idempotencyKey:
+          type: string
+        correlationId:
+          type: string
+      additionalProperties: false
+    JobHeartbeat:
+      type: object
+      required:
+      - leaseId
+      - executionGrant
+      - progress
+      properties:
+        leaseId:
+          type: string
+        executionGrant:
+          type: string
+          writeOnly: true
+        progress:
+          type: object
+          additionalProperties: true
+      additionalProperties: false
+    WorkerEvent:
+      type: object
+      required:
+      - leaseId
+      - executionGrant
+      - sequence
+      - kind
+      - timestamp
+      - payload
+      properties:
+        leaseId:
+          type: string
+        executionGrant:
+          type: string
+          writeOnly: true
+        sequence:
+          type: integer
+          minimum: 1
+        kind:
+          enum:
+          - progress
+          - warning
+          - evidence
+          - diagnostic
+          - result
+          - error
+        timestamp:
+          type: string
+          format: date-time
+        payload:
+          type: object
+          additionalProperties: true
+        payloadHash:
+          type: string
+      additionalProperties: false
+    CredentialGrantRequest:
+      type: object
+      required:
+      - leaseId
+      - executionGrant
+      - provider
+      - resource
+      - requestedScopes
+      properties:
+        leaseId:
+          type: string
+        executionGrant:
+          type: string
+          writeOnly: true
+        provider:
+          type: string
+        resource:
+          type: string
+        requestedScopes:
+          type: array
+          items:
+            type: string
+        proof:
+          type: string
+      additionalProperties: false
+    CredentialEnvelope:
+      type: object
+      required:
+      - sealedCredential
+      - algorithm
+      - audience
+      - expiresAt
+      properties:
+        sealedCredential:
+          type: string
+          writeOnly: true
+        algorithm:
+          type: string
+        audience:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+        tokenType:
+          type: string
+        scope:
+          type: array
+          items:
+            type: string
+      additionalProperties: false
+    CancellationState:
+      type: object
+      required:
+      - requested
+      properties:
+        requested:
+          type: boolean
+        requestedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        reason:
+          type:
+          - string
+          - 'null'
+      additionalProperties: false
+    JobCompletion:
+      type: object
+      required:
+      - leaseId
+      - executionGrant
+      - status
+      - result
+      properties:
+        leaseId:
+          type: string
+        executionGrant:
+          type: string
+          writeOnly: true
+        status:
+          enum:
+          - succeeded
+          - partiallySucceeded
+          - cancelled
+        result:
+          type: object
+          additionalProperties: true
+        providerRequestIds:
+          type: array
+          items:
+            type: string
+        validationHints:
+          type: object
+          additionalProperties: true
+        redactionApplied:
+          type: boolean
+      additionalProperties: false
+    JobFailure:
+      type: object
+      required:
+      - leaseId
+      - executionGrant
+      - error
+      properties:
+        leaseId:
+          type: string
+        executionGrant:
+          type: string
+          writeOnly: true
+        error:
+          $ref: '#/components/schemas/NormalizedError'
+        providerRequestIds:
+          type: array
+          items:
+            type: string
+        redactionApplied:
+          type: boolean
+      additionalProperties: false
+    NormalizedError:
+      type: object
+      required:
+      - category
+      - code
+      - safeMessage
+      - retryable
+      properties:
+        category:
+          type: string
+        code:
+          type: string
+        safeMessage:
+          type: string
+        retryable:
+          type: boolean
+        retryAfterSeconds:
+          type:
+          - integer
+          - 'null'
+        providerCode:
+          type:
+          - string
+          - 'null'
+        technicalReference:
+          type:
+          - string
+          - 'null'
+      additionalProperties: false
+    InternalProblem:
+      type: object
+      required:
+      - code
+      - message
+      - correlationId
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        correlationId:
+          type: string
+      additionalProperties: false

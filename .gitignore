@@ -1,0 +1,38 @@
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+secrets/
+*.pfx
+*.pem
+*.key
+
+# Tooling and build output
+.tools/
+.pnpm-store/
+node_modules/
+.next/
+out/
+bin/
+obj/
+artifacts/
+coverage/
+TestResults/
+test-results/
+playwright-report/
+blob-report/
+*.tsbuildinfo
+.design-input/
+
+# Development-only durable stores
+*.db
+*.db-shm
+*.db-wal
+data/
+
+# IDE and OS
+.idea/
+.vs/
+.vscode/
+.DS_Store
+Thumbs.db

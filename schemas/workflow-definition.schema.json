@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WorkflowDefinition",
+  "type": "object",
+  "required": [
+    "code",
+    "version",
+    "name",
+    "steps"
+  ],
+  "properties": {
+    "code": {
+      "type": "string",
+      "pattern": "^WF-[A-Z0-9-]+$"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "name": {
+      "type": "string"
+    },
+    "risk": {
+      "enum": [
+        "read",
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ]
+    },
+    "inputSchema": {
+      "type": "object"
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "type"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "input",
+              "query",
+              "validate",
+              "condition",
+              "action",
+              "wait",
+              "manualCheckpoint",
+              "approval",
+              "export",
+              "notification",
+              "compensation",
+              "complete"
+            ]
+          },
+          "action": {
+            "type": "string"
+          },
+          "dependsOn": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$id": "https://mcop.local/schemas/workflow-definition.schema.json"
+}

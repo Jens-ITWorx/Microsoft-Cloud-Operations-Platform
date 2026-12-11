@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ManagedObject",
+  "type": "object",
+  "required": [
+    "id",
+    "tenantId",
+    "provider",
+    "externalId",
+    "objectType",
+    "displayName",
+    "sourceOfAuthority",
+    "properties",
+    "collectedAt",
+    "normalizedFingerprint"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "tenantId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "provider": {
+      "type": "string"
+    },
+    "externalId": {
+      "type": "string"
+    },
+    "objectType": {
+      "type": "string"
+    },
+    "displayName": {
+      "type": "string"
+    },
+    "canonicalName": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "sourceOfAuthority": {
+      "enum": [
+        "cloud",
+        "hybridOnPremises",
+        "external",
+        "platform",
+        "unknown"
+      ]
+    },
+    "properties": {
+      "type": "object"
+    },
+    "collectedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "freshUntil": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "normalizedFingerprint": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false
+}

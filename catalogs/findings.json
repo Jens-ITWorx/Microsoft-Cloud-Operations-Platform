@@ -1,0 +1,464 @@
+[
+  {
+    "code": "FND-IDENTITY-001",
+    "domain": "Identity",
+    "title": "Gebruiker heeft geen manager",
+    "phase": "MVP",
+    "severity": "low"
+  },
+  {
+    "code": "FND-IDENTITY-002",
+    "domain": "Identity",
+    "title": "Beschermd of privileged account zit in bulkdoelgroep",
+    "phase": "MVP",
+    "severity": "critical"
+  },
+  {
+    "code": "FND-IDENTITY-003",
+    "domain": "Identity",
+    "title": "Source of authority is onbekend",
+    "phase": "MVP",
+    "severity": "medium"
+  },
+  {
+    "code": "FND-GROUP-001",
+    "domain": "Groups",
+    "title": "Groep heeft geen eigenaar",
+    "phase": "MVP",
+    "severity": "medium"
+  },
+  {
+    "code": "FND-GROUP-002",
+    "domain": "Groups",
+    "title": "Direct lidmaatschapsbeheer is niet geldig voor deze groep",
+    "phase": "MVP",
+    "severity": "high"
+  },
+  {
+    "code": "FND-LIC-001",
+    "domain": "Licensing",
+    "title": "Licentieprovisioning bevat fouten",
+    "phase": "MVP",
+    "severity": "high"
+  },
+  {
+    "code": "FND-LIC-002",
+    "domain": "Licensing",
+    "title": "Gelicenseerde gebruiker heeft geen gebruikslocatie",
+    "phase": "MVP",
+    "severity": "high"
+  },
+  {
+    "code": "FND-LIC-003",
+    "domain": "Licensing",
+    "title": "Onvoldoende licentiecapaciteit voor het gevraagde profiel",
+    "phase": "MVP",
+    "severity": "high"
+  },
+  {
+    "code": "FND-MBX-001",
+    "domain": "Exchange",
+    "title": "Externe mailboxforwarding is ingeschakeld",
+    "phase": "MVP",
+    "severity": "high"
+  },
+  {
+    "code": "FND-MBX-002",
+    "domain": "Exchange",
+    "title": "Mailboxdelegatie verwijst naar een onoplosbare of verwijderde principal",
+    "phase": "MVP",
+    "severity": "medium"
+  },
+  {
+    "code": "FND-AZ-001",
+    "domain": "Azure",
+    "title": "Resource mist owner-tag",
+    "phase": "MVP",
+    "severity": "medium"
+  },
+  {
+    "code": "FND-AZ-002",
+    "domain": "Azure",
+    "title": "Managed disk lijkt niet gekoppeld",
+    "phase": "MVP",
+    "severity": "medium"
+  },
+  {
+    "code": "FND-AZ-003",
+    "domain": "Azure",
+    "title": "Publiek IP-adres lijkt niet gekoppeld",
+    "phase": "MVP",
+    "severity": "medium"
+  },
+  {
+    "code": "FND-PLATFORM-001",
+    "domain": "Platform",
+    "title": "Providerpermissions zijn onvolledig",
+    "phase": "MVP",
+    "severity": "medium"
+  },
+  {
+    "code": "FND-PLATFORM-002",
+    "domain": "Platform",
+    "title": "Inventaris is te oud",
+    "phase": "MVP",
+    "severity": "high"
+  },
+  {
+    "code": "FND-PLATFORM-003",
+    "domain": "Platform",
+    "title": "Worker- of providermodule is incompatibel",
+    "phase": "MVP",
+    "severity": "high"
+  },
+  {
+    "code": "FND-PLATFORM-012",
+    "domain": "Platform",
+    "title": "Auditwrite of integriteitscontrole is mislukt",
+    "phase": "MVP",
+    "severity": "critical"
+  },
+  {
+    "code": "FND-IDENTITY-010",
+    "domain": "Identity",
+    "title": "Privileged account without strong authentication",
+    "phase": "Later",
+    "severity": "critical"
+  },
+  {
+    "code": "FND-IDENTITY-011",
+    "domain": "Identity",
+    "title": "Too many permanent Global Administrators",
+    "phase": "Later",
+    "severity": "high"
+  },
+  {
+    "code": "FND-IDENTITY-012",
+    "domain": "Identity",
+    "title": "Inactive member account",
+    "phase": "Later",
+    "severity": "medium"
+  },
+  {
+    "code": "FND-IDENTITY-013",
+    "domain": "Identity",
+    "title": "Guest without sponsor",
+    "phase": "Later",
+    "severity": "medium"
+  },
+  {
+    "code": "FND-IDENTITY-014",
+    "domain": "Identity",
+    "title": "Guest access expired or inactive",
+    "phase": "Later",
+    "severity": "high"
+  },
+  {
+    "code": "FND-IDENTITY-015",
+    "domain": "Identity",
+    "title": "Legacy authentication observed",
+    "phase": "Later",
+    "severity": "high"
+  },
+  {
+    "code": "FND-CA-001",
+    "domain": "Identity Security",
+    "title": "Legacy authentication not blocked",
+    "phase": "Later",
+    "severity": "critical"
+  },
+  {
+    "code": "FND-CA-002",
+    "domain": "Identity Security",
+    "title": "Privileged roles not covered by MFA policy",
+    "phase": "Later",
+    "severity": "critical"
+  },
+  {
+    "code": "FND-CA-003",
+    "domain": "Identity Security",
+    "title": "Conditional Access policy changed outside approved workflow",
+    "phase": "Later",
+    "severity": "high"
+  },
+  {
+    "code": "FND-GROUP-010",
+    "domain": "Groups",
+    "title": "Group has fewer than required owners",
+    "phase": "Later",
+    "severity": "medium"
+  },
+  {
+    "code": "FND-GROUP-011",
+    "domain": "Groups",
+    "title": "Owner departed or disabled",
+    "phase": "Later",
+    "severity": "high"
+  },
+  {
+    "code": "FND-TEAM-001",
+    "domain": "Collaboration",
+    "title": "Team without second owner",
+    "phase": "Later",
+    "severity": "medium"
+  },
+  {
+    "code": "FND-TEAM-002",
+    "domain": "Collaboration",
+    "title": "Inactive Team requires review",
+    "phase": "Later",
+    "severity": "medium"
+  },
+  {
+    "code": "FND-SP-001",
+    "domain": "Collaboration",
+    "title": "Site allows broader external sharing than baseline",
+    "phase": "Later",
+    "severity": "high"
+  },
+  {
+    "code": "FND-OD-001",
+    "domain": "Collaboration",
+    "title": "Inactive OneDrive pending lifecycle review",
+    "phase": "Later",
+    "severity": "medium"
+  },
+  {
+    "code": "FND-MBX-010",
+    "domain": "Exchange",
+    "title": "Suspicious inbox forwarding rule",
+    "phase": "Later",
+    "severity": "critical"
+  },
+  {
+    "code": "FND-MBX-011",
+    "domain": "Exchange",
+    "title": "Shared mailbox license may be unnecessary",
+    "phase": "Later",
+    "severity": "low"
+  },
+  {
+    "code": "FND-MAIL-001",
+    "domain": "Exchange",
+    "title": "DKIM not enabled",
+    "phase": "Later",
+    "severity": "high"
+  },
+  {
+    "code": "FND-MAIL-002",
+    "domain": "Exchange",
+    "title": "DMARC policy weak or missing",
+    "phase": "Later",
+    "severity": "high"
+  },
+  {
+    "code": "FND-MAIL-003",
+    "domain": "Exchange",
+    "title": "SPF record invalid or excessive",
+    "phase": "Later",
+    "severity": "high"
+  },
+  {
+    "code": "FND-DEVICE-001",
+    "domain": "Devices",
+    "title": "Device has not checked in",
+    "phase": "Later",
+    "severity": "medium"
+  },
+  {
+    "code": "FND-DEVICE-002",
+    "domain": "Devices",
+    "title": "Device is not encrypted",
+    "phase": "Later",
+    "severity": "critical"
+  },
+  {
+    "code": "FND-DEVICE-003",
+    "domain": "Devices",
+    "title": "Device is non-compliant",
+    "phase": "Later",
+    "severity": "high"
+  },
+  {
+    "code": "FND-DEVICE-004",
+    "domain": "Devices",
+    "title": "OS build is outside policy",
+    "phase": "Later",
+    "severity": "high"
+  },
+  {
+    "code": "FND-APP-001",
+    "domain": "Applications",
+    "title": "Application has no owner",
+    "phase": "Later",
+    "severity": "high"
+  },
+  {
+    "code": "FND-APP-002",
+    "domain": "Applications",
+    "title": "Credential expires soon",
+    "phase": "Later",
+    "severity": "high"
+  },
+  {
+    "code": "FND-APP-003",
+    "domain": "Applications",
+    "title": "Credential has excessive lifetime",
+    "phase": "Later",
+    "severity": "medium"
+  },
+  {
+    "code": "FND-APP-004",
+    "domain": "Applications",
+    "title": "High-risk consent grant",
+    "phase": "Later",
+    "severity": "critical"
+  },
+  {
+    "code": "FND-APP-005",
+    "domain": "Applications",
+    "title": "Unused service principal",
+    "phase": "Later",
+    "severity": "medium"
+  },
+  {
+    "code": "FND-AZ-010",
+    "domain": "Azure",
+    "title": "Resource has no technical/business owner",
+    "phase": "Later",
+    "severity": "high"
+  },
+  {
+    "code": "FND-AZ-011",
+    "domain": "Azure",
+    "title": "Resource lacks required lock",
+    "phase": "Later",
+    "severity": "high"
+  },
+  {
+    "code": "FND-AZ-012",
+    "domain": "Azure",
+    "title": "Resource is in unapproved region",
+    "phase": "Later",
+    "severity": "high"
+  },
+  {
+    "code": "FND-AZ-013",
+    "domain": "Azure",
+    "title": "Storage or service is publicly exposed",
+    "phase": "Later",
+    "severity": "critical"
+  },
+  {
+    "code": "FND-AZ-014",
+    "domain": "Azure",
+    "title": "NSG exposes management port broadly",
+    "phase": "Later",
+    "severity": "critical"
+  },
+  {
+    "code": "FND-AZ-015",
+    "domain": "Azure",
+    "title": "Diagnostics or backup missing",
+    "phase": "Later",
+    "severity": "high"
+  },
+  {
+    "code": "FND-AZRBAC-001",
+    "domain": "Azure Access",
+    "title": "Broad Owner assignment",
+    "phase": "Later",
+    "severity": "critical"
+  },
+  {
+    "code": "FND-AZRBAC-002",
+    "domain": "Azure Access",
+    "title": "Unused or orphaned role assignment",
+    "phase": "Later",
+    "severity": "medium"
+  },
+  {
+    "code": "FND-FIN-001",
+    "domain": "FinOps",
+    "title": "Cost anomaly detected",
+    "phase": "Later",
+    "severity": "high"
+  },
+  {
+    "code": "FND-FIN-002",
+    "domain": "FinOps",
+    "title": "Resource cost has no owner/cost center",
+    "phase": "Later",
+    "severity": "medium"
+  },
+  {
+    "code": "FND-FIN-003",
+    "domain": "FinOps",
+    "title": "VM runs outside approved schedule",
+    "phase": "Later",
+    "severity": "medium"
+  },
+  {
+    "code": "FND-DNS-001",
+    "domain": "Domains",
+    "title": "Dangling DNS record may allow takeover",
+    "phase": "Later",
+    "severity": "critical"
+  },
+  {
+    "code": "FND-CERT-001",
+    "domain": "Credentials",
+    "title": "Certificate expires within threshold",
+    "phase": "Later",
+    "severity": "high"
+  },
+  {
+    "code": "FND-CERT-002",
+    "domain": "Credentials",
+    "title": "Credential dependency unknown",
+    "phase": "Later",
+    "severity": "high"
+  },
+  {
+    "code": "FND-LIFE-001",
+    "domain": "Lifecycle",
+    "title": "Object is inactive beyond review threshold",
+    "phase": "Later",
+    "severity": "medium"
+  },
+  {
+    "code": "FND-OWN-001",
+    "domain": "Governance",
+    "title": "Object is missing business owner",
+    "phase": "Later",
+    "severity": "medium"
+  },
+  {
+    "code": "FND-EXC-001",
+    "domain": "Governance",
+    "title": "Exception has expired",
+    "phase": "Next",
+    "severity": "high"
+  },
+  {
+    "code": "FND-SVC-001",
+    "domain": "Service Health",
+    "title": "Provider incident affects internal critical service",
+    "phase": "Later",
+    "severity": "high"
+  },
+  {
+    "code": "FND-PLATFORM-010",
+    "domain": "Platform",
+    "title": "Backup has not succeeded within policy",
+    "phase": "Next",
+    "severity": "critical"
+  },
+  {
+    "code": "FND-PLATFORM-011",
+    "domain": "Platform",
+    "title": "Provider module/API is deprecated or incompatible",
+    "phase": "Next",
+    "severity": "high"
+  }
+]

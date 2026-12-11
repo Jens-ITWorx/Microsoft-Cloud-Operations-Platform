@@ -1,0 +1,43 @@
+version: 1
+roles:
+- code: helpdesk
+  displayName: Helpdesk Operator
+  defaultMode: read-only
+  permissions:
+  - user.read
+  - user.revokeSessions:policy
+  - group.read
+  - license.read
+  - mailbox.read:limited
+- code: cloudAdmin
+  displayName: Cloud Administrator
+  defaultMode: planning
+  permissions:
+  - mvp.business.read
+  - mvp.business.write:capability
+- code: securityAdmin
+  displayName: Security Administrator
+  defaultMode: planning
+  permissions:
+  - security.read
+  - finding.manage
+  - incident.future
+- code: auditor
+  displayName: Auditor
+  defaultMode: read-only
+  permissions:
+  - audit.read
+  - report.read
+  - finding.read
+  denies:
+  - '*.write'
+  - mode.change
+- code: platformAdmin
+  displayName: Platform Administrator
+  defaultMode: read-only
+  permissions:
+  - platform.configure
+  - provider.configure
+  - worker.read
+  - protectedObject.manage
+  notes: No implicit Microsoft business write rights

@@ -1,0 +1,28 @@
+name: mcop-backup-contract
+
+services:
+  mcop:
+    image: postgres:18.4-bookworm@sha256:1961f96e6029a02c3812d7cb329a3b03a3ac2bb067058dec17b0f5596aca9296
+    environment:
+      POSTGRES_DB: mcop
+      POSTGRES_USER: mcop
+      POSTGRES_HOST_AUTH_METHOD: trust
+      PGDATA: /var/lib/postgresql/18/docker
+      MCOP_DATA_PROTECTION_KEY_FILE: /run/secrets/data_encryption_key
+    command: ["postgres", "-c", "listen_addresses=127.0.0.1"]
+    volumes:
+      - postgres_data:/var/lib/postgresql
+      - export_data:/opt/mcop/api/data/exports
+      - data_protection_keys:/opt/mcop/api/data/keys
+      - ${MCOP_BACKUP_CONTRACT_SECRETS:?Set MCOP_BACKUP_CONTRACT_SECRETS}:/run/secrets:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready --host 127.0.0.1 --username mcop --dbname mcop"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  export_data:
+  data_protection_keys:

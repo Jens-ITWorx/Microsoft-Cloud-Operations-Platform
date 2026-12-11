@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" />
+    <ProjectReference Include="..\..\src\Mcop.Application\Mcop.Application.csproj" />
+    <ProjectReference Include="..\..\src\Mcop.Contracts\Mcop.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Mcop.Infrastructure\Mcop.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

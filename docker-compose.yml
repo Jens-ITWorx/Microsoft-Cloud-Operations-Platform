@@ -1,0 +1,158 @@
+name: mcop
+
+services:
+  postgres:
+    image: postgres:18.4-bookworm@sha256:1961f96e6029a02c3812d7cb329a3b03a3ac2bb067058dec17b0f5596aca9296
+    user: postgres
+    environment:
+      POSTGRES_DB: mcop
+      POSTGRES_USER: mcop
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+      TZ: Europe/Brussels
+    secrets:
+      - postgres_password
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mcop -d mcop"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8080
+      MCOP_PROFILE: mock
+      MCOP_ALLOW_MOCK_AUTH: "${MCOP_ALLOW_MOCK_AUTH:-true}"
+      MCOP_AUTO_BOOTSTRAP_MOCK: "${MCOP_AUTO_BOOTSTRAP_MOCK:-true}"
+      MCOP_DATABASE_PROVIDER: postgres
+      MCOP_DATABASE_CONNECTION: Host=postgres;Port=5432;Database=mcop;Username=mcop;GSS Encryption Mode=Disable
+      MCOP_POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+      MCOP_WORKER_SECRET_FILE: /run/secrets/worker_hmac
+      MCOP_DATA_PROTECTION_KEY_FILE: /run/secrets/data_protection_key
+      MCOP_DATA_PROTECTION_KEYS_PATH: /app/data/keys
+      MCOP_EXPORT_PATH: /app/data/exports
+      MCOP_WORKER_ID: mock-worker-01
+      MCOP_WORKER_IMAGE_DIGEST: local-compose-mock-worker
+      MCOP_READINESS_REQUIRE_EXTERNAL_WORKER: "true"
+      MCOP_READINESS_REQUIRE_PERSISTENT_KEYRING: "true"
+      MCOP_READINESS_HOSTED_LOOP_STALE_SECONDS: ${MCOP_READINESS_HOSTED_LOOP_STALE_SECONDS:-180}
+      MCOP_READINESS_WORKER_STALE_SECONDS: ${MCOP_READINESS_WORKER_STALE_SECONDS:-60}
+      MCOP_READINESS_DEEP_PROBE_INTERVAL_SECONDS: ${MCOP_READINESS_DEEP_PROBE_INTERVAL_SECONDS:-300}
+      MCOP_PUBLIC_ORIGIN: http://localhost:${MCOP_DEV_WEB_PORT:-3000}
+      MCOP_ALLOWED_HOSTS: localhost
+      MCOP_TRUSTED_PROXY_IPS: ${MCOP_DEV_WEB_INTERNAL_IP:-172.30.78.10}
+      TZ: Europe/Brussels
+    secrets:
+      - postgres_password
+      - worker_hmac
+      - data_protection_key
+    volumes:
+      - export_data:/app/data/exports
+      - data_protection_keys:/app/data/keys
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - frontend
+      - backend
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD", "/usr/bin/bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 && timeout 3 grep -q '200 OK' <&3"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+  worker-powershell:
+    build:
+      context: .
+      dockerfile: apps/worker-powershell/Dockerfile
+    environment:
+      MCOP_INTERNAL_API_URL: http://api:8080
+      MCOP_WORKER_SECRET_FILE: /run/secrets/worker_hmac
+      MCOP_WORKER_ID: mock-worker-01
+      MCOP_WORKER_IMAGE_DIGEST: local-compose-mock-worker
+      HOME: /tmp/mcop
+      TZ: Europe/Brussels
+    secrets:
+      - worker_hmac
+    depends_on:
+      api:
+        condition: service_started
+    networks:
+      - backend
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,noexec,nosuid
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        MCOP_API_PROXY_TARGET: http://api:8080
+    environment:
+      NODE_ENV: production
+      MCOP_API_PROXY_TARGET: http://api:8080
+      TZ: Europe/Brussels
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${MCOP_DEV_WEB_BIND_IP:-127.0.0.1}:${MCOP_DEV_WEB_PORT:-3000}:3000"
+    networks:
+      frontend:
+        ipv4_address: ${MCOP_DEV_WEB_INTERNAL_IP:-172.30.78.10}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,noexec,nosuid
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  export_data:
+  data_protection_keys:
+
+networks:
+  frontend:
+    ipam:
+      config:
+        - subnet: ${MCOP_DEV_FRONTEND_SUBNET:-172.30.78.0/24}
+  backend:
+    internal: true
+
+secrets:
+  postgres_password:
+    file: ${MCOP_DEV_SECRETS_PATH:-./secrets}/postgres-password
+  worker_hmac:
+    file: ${MCOP_DEV_SECRETS_PATH:-./secrets}/worker-hmac
+  data_protection_key:
+    file: ${MCOP_DEV_SECRETS_PATH:-./secrets}/data-protection-key

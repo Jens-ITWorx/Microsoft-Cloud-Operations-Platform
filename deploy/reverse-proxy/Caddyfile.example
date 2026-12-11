@@ -1,0 +1,8 @@
+mcop.example.test {
+    encode zstd gzip
+    reverse_proxy mcop-host.internal:3000 {
+        header_up Host {host}
+        header_up X-Forwarded-Host {host}
+        header_up X-Forwarded-Proto https
+    }
+}

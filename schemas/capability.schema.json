@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Capability",
+  "type": "object",
+  "required": [
+    "code",
+    "availability",
+    "checkedAt"
+  ],
+  "properties": {
+    "code": {
+      "type": "string"
+    },
+    "provider": {
+      "type": "string"
+    },
+    "availability": {
+      "enum": [
+        "available",
+        "readOnly",
+        "unavailable",
+        "experimental"
+      ]
+    },
+    "reasonCode": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "explanation": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "evidence": {
+      "type": "object"
+    },
+    "checkedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "validUntil": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    }
+  },
+  "additionalProperties": false
+}

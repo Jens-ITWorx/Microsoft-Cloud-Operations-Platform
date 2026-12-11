@@ -1,0 +1,11 @@
+{
+  "name": "@mcop/api-client",
+  "private": true,
+  "version": "2.0.0-rc.10",
+  "types": "src/schema.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/schema.d.ts"
+    }
+  }
+}

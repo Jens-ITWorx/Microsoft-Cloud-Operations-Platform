@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "runtime": {
+    "name": "PowerShell",
+    "version": "7.6.10"
+  },
+  "modules": [
+    {
+      "name": "Mcop.Worker.Core",
+      "version": "1.0.0",
+      "source": "repository"
+    },
+    {
+      "name": "Mcop.Provider.Mock",
+      "version": "1.0.0",
+      "source": "repository"
+    },
+    {
+      "name": "Mcop.Provider.Exchange",
+      "version": "2.0.0-rc.10",
+      "source": "repository"
+    },
+    {
+      "name": "ExchangeOnlineManagement",
+      "version": "3.11.1",
+      "source": "PowerShellGallery",
+      "sha256": "0B412656B758D8EA57978AF3EA6CD28DB8443318C86CF52375545D4341E97591"
+    }
+  ]
+}

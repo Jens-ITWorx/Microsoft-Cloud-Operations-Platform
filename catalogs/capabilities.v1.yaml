@@ -1,0 +1,620 @@
+version: 1
+capabilities:
+- code: provider.connect
+  provider: platform
+  phase: mvp
+  mode: platform
+  risk: medium
+  description: Start een veilige providerconnectie- of consentflow.
+- code: provider.disconnect
+  provider: platform
+  phase: mvp
+  mode: platform
+  risk: medium
+  description: Verwijder lokale providersessie en capabilitybeschikbaarheid.
+- code: capability.refresh
+  provider: platform
+  phase: mvp
+  mode: platform
+  risk: low
+  description: Herbereken capability evidence.
+- code: protectedObject.manage
+  provider: platform
+  phase: mvp
+  mode: platform
+  risk: high
+  description: Beheer beschermingsregels volgens guardrails.
+- code: object.refresh
+  provider: dynamic
+  phase: mvp
+  mode: read
+  risk: low
+  description: Vernieuw één object via de bronprovider.
+- code: inventory.start
+  provider: dynamic
+  phase: mvp
+  mode: platform
+  risk: low
+  description: Start een full, delta of scoped inventarisrun.
+- code: finding.manage
+  provider: platform
+  phase: mvp
+  mode: platform
+  risk: medium
+  description: Wijs findings toe en beheer toegestane statusovergangen.
+- code: finding.reconcile.system
+  provider: platform
+  phase: mvp
+  mode: system
+  risk: low
+  description: Reconcile findings vanuit trusted rule evaluations.
+- code: export.create
+  provider: platform
+  phase: mvp
+  mode: platform
+  risk: low
+  description: Maak gecontroleerde, geclassificeerde export.
+- code: user.read
+  provider: graph
+  phase: mvp
+  mode: read
+  risk: low
+  description: Lees genormaliseerde userproperties binnen scope.
+- code: user.create
+  provider: graph
+  phase: mvp
+  mode: delegated
+  risk: medium
+  description: Maak een cloud-only member user binnen onboarding.
+- code: user.disable
+  provider: graph
+  phase: mvp
+  mode: delegated
+  risk: medium
+  description: Blokkeer user sign-in.
+- code: user.enable
+  provider: graph
+  phase: mvp
+  mode: delegated
+  risk: medium
+  description: Activeer user sign-in.
+- code: user.revokeSessions
+  provider: graph
+  phase: mvp
+  mode: delegated
+  risk: medium
+  description: Trek user sessions/refresh context in.
+- code: user.profile.manage
+  provider: graph
+  phase: mvp
+  mode: delegated
+  risk: low
+  description: Wijzig cloud-managed basisprofielvelden.
+- code: user.manager.manage
+  provider: graph
+  phase: mvp
+  mode: delegated
+  risk: low
+  description: Wijzig de afzonderlijke cloud-managed managerrelatie met de veldspecifieke permission.
+- code: group.read
+  provider: graph
+  phase: mvp
+  mode: read
+  risk: low
+  description: Lees groupmetadata en owners.
+- code: group.members.read
+  provider: graph
+  phase: mvp
+  mode: read
+  risk: low
+  description: Lees direct/effective group membership waar beschikbaar.
+- code: group.member.manage
+  provider: graph
+  phase: mvp
+  mode: delegated
+  risk: medium
+  description: Voeg directe members toe of verwijder ze.
+- code: license.read
+  provider: graph
+  phase: mvp
+  mode: read
+  risk: low
+  description: Lees SKUcapaciteit en assignments.
+- code: license.assign
+  provider: graph
+  phase: mvp
+  mode: delegated
+  risk: high
+  description: Ken directe licenses toe of verwijder ze.
+- code: mailbox.read
+  provider: exchange
+  phase: mvp
+  mode: read
+  risk: low
+  description: Lees mailboxmetadata en status.
+- code: mailbox.delegation.read
+  provider: exchange
+  phase: mvp
+  mode: read
+  risk: low
+  description: Lees mailboxdelegations.
+- code: mailbox.delegation.manage
+  provider: exchange
+  phase: mvp
+  mode: delegated
+  risk: high
+  description: Beheer Full Access, Send As en Send on Behalf.
+- code: mailbox.alias.manage
+  provider: exchange
+  phase: mvp
+  mode: delegated
+  risk: medium
+  description: Beheer niet-primary aliases.
+- code: mailbox.forwarding.read
+  provider: exchange
+  phase: mvp
+  mode: read
+  risk: low
+  description: Lees forwardingconfiguratie.
+- code: mailbox.forwarding.manage
+  provider: exchange
+  phase: mvp
+  mode: delegated
+  risk: high
+  description: Configureer of schakel forwarding uit.
+- code: mailbox.autoReply.manage
+  provider: exchange
+  phase: mvp
+  mode: delegated
+  risk: medium
+  description: Configureer automatische antwoorden.
+- code: mailbox.type.manage
+  provider: exchange
+  phase: mvp
+  mode: delegated
+  risk: high
+  description: Converteer mailbox binnen workflowguardrails.
+- code: azure.resource.read
+  provider: azure
+  phase: mvp
+  mode: read
+  risk: low
+  description: Lees subscriptions, resources, tags, relaties en state.
+- code: azure.vm.operate
+  provider: azure
+  phase: mvp
+  mode: delegated
+  risk: high
+  description: Start, deallocate of restart een VM binnen expliciete scope.
+- code: entra.roles.read
+  provider: graph
+  phase: p3
+  mode: read
+  risk: low
+  description: Lees Entra role assignments en eligibility.
+- code: entra.pim.read
+  provider: graph
+  phase: p3
+  mode: read
+  risk: low
+  description: Lees actieve en eligible PIM directoryroltoewijzingen met tijdsbereik.
+- code: entra.authMethods.read
+  provider: graph
+  phase: p3
+  mode: read
+  risk: low
+  description: Lees authentication-method registration en sterke-authenticatiestatus zonder secretmateriaal.
+- code: entra.guests.read
+  provider: graph
+  phase: p3
+  mode: read
+  risk: low
+  description: Lees guest lifecycle- en invitationmetadata.
+- code: entra.conditionalAccess.read
+  provider: graph
+  phase: p3
+  mode: read
+  risk: low
+  description: Lees Conditional Access policyconfiguratie, inclusies, exclusies en controls.
+- code: entra.accessReviews.read
+  provider: graph
+  phase: p3
+  mode: read
+  risk: low
+  description: Lees access-reviewdefinitions, status, scope, reviewers en recurrence.
+- code: application.read
+  provider: graph
+  phase: p3
+  mode: read
+  risk: low
+  description: Lees app registrations en enterprise applications.
+- code: application.consent.read
+  provider: graph
+  phase: p3
+  mode: read
+  risk: low
+  description: Lees delegated en application consentmetadata.
+- code: application.credentials.read
+  provider: graph
+  phase: p3
+  mode: read
+  risk: low
+  description: Lees uitsluitend credentialmetadata en lifecycle; secretwaarden worden nooit opgehaald.
+- code: collaboration.teams.read
+  provider: graph
+  phase: p4
+  mode: read
+  risk: low
+  description: Lees Teams, gekoppelde Microsoft 365 groupmetadata en per-Team settings zonder chat- of berichtinhoud.
+- code: collaboration.channels.read
+  provider: graph
+  phase: p4
+  mode: read
+  risk: low
+  description: Lees channels en expliciete channelmembership zonder membership uit Team membership af te leiden.
+- code: collaboration.teamPolicies.read
+  provider: graph
+  phase: p4
+  mode: read
+  risk: low
+  description: Lees de per-Team Graph settingsprojection en rapporteer tenantpolicydekking afzonderlijk.
+- code: collaboration.sharepoint.read
+  provider: graph
+  phase: p4
+  mode: read
+  risk: low
+  description: Lees SharePoint site-, usage- en governancemetadata zonder site- of filecontent.
+- code: collaboration.onedrive.read
+  provider: graph
+  phase: p4
+  mode: read
+  risk: low
+  description: Lees OneDrive account-, usage- en storagemetadata zonder drive-items of filecontent.
+- code: exchange.mailflow.read
+  provider: exchange
+  phase: p4
+  mode: read
+  risk: low
+  description: Lees transport-rule- en connectorconfiguraties via typed allowlisted Exchangecmdlets.
+- code: exchange.acceptedDomains.read
+  provider: exchange
+  phase: p4
+  mode: read
+  risk: low
+  description: Lees accepted-domainmetadata zonder DNS-publicatie te infereren.
+- code: exchange.emailAuthentication.read
+  provider: exchange
+  phase: p4
+  mode: read
+  risk: low
+  description: Lees DKIM-selectorconfiguratie en gescheiden SPF/DMARC-coverage zonder signing keys.
+- code: collaboration.dnsHealth.read
+  provider: exchange
+  phase: p4
+  mode: read
+  risk: low
+  description: Lees DNS-healthprojecties met expliciete expected-, observed- en coveragestatus.
+- code: collaboration.certificateHealth.read
+  provider: exchange
+  phase: p4
+  mode: read
+  risk: low
+  description: Lees publieke certificaatlifecyclemetadata zonder private keys of certificaatarchieven.
+- code: entra.conditionalAccess.manage
+  provider: graph
+  phase: p3
+  mode: delegated
+  risk: critical
+  description: Beheer Conditional Access via report-only/canaryworkflow.
+- code: application.credential.rotate
+  provider: graph
+  phase: p3
+  mode: delegated
+  risk: critical
+  description: Roteer appcredential met dependency- en one-time outputcontrols.
+- code: teams.manage
+  provider: teams
+  phase: p4
+  mode: delegated
+  risk: high
+  description: Beheer Teams lifecycle/policies binnen workflow.
+- code: sharepoint.site.read
+  provider: graph
+  phase: p4
+  mode: read
+  risk: low
+  description: Lees site governanceinformatie.
+- code: intune.device.read
+  provider: graph
+  phase: p5
+  mode: read
+  risk: low
+  description: Lees managed device/compliance metadata.
+- code: intune.managedDevices.read
+  provider: graph
+  phase: p5
+  mode: delegated
+  risk: low
+  description: Lees tenantgescopete Intune managed-device-, encryptie- en compliance metadata.
+- code: entra.devices.read
+  provider: graph
+  phase: p5
+  mode: delegated
+  risk: low
+  description: Lees Entra device-registrationmetadata zonder keymateriaal.
+- code: intune.autopilot.read
+  provider: graph
+  phase: p5
+  mode: delegated
+  risk: low
+  description: Lees Windows Autopilot identity- en enrollmentmetadata zonder hardware hashes of product keys.
+- code: intune.compliance.read
+  provider: graph
+  phase: p5
+  mode: delegated
+  risk: low
+  description: Lees Intune compliance policies en veilige assignmentstatusmetadata.
+- code: intune.configuration.read
+  provider: graph
+  phase: p5
+  mode: delegated
+  risk: low
+  description: Lees stabiele Intune device-configurationprofielen en statusmetadata.
+- code: intune.applications.read
+  provider: graph
+  phase: p5
+  mode: delegated
+  risk: low
+  description: Lees Intune mobile-appcatalogusmetadata zonder packagecontent.
+- code: intune.device.sync
+  provider: graph
+  phase: p5
+  mode: delegated
+  risk: low
+  description: Vraag een managed device om te synchroniseren via een typed Graph v1.0-operation.
+- code: intune.device.restart
+  provider: graph
+  phase: p5
+  mode: delegated
+  risk: high
+  description: Vraag een managed device om te herstarten na live refresh, impactpreview en sterke bevestiging.
+- code: device.wipe
+  provider: intune
+  phase: p5
+  mode: delegated
+  risk: critical
+  description: Wis device met approval en typed confirmation.
+- code: azure.rbac.read
+  provider: azure
+  phase: p6
+  mode: read
+  risk: low
+  description: Lees Azure role assignments, principaltype, role reference en scope.
+- code: azure.policy.read
+  provider: azure
+  phase: p6
+  mode: read
+  risk: low
+  description: Lees Azure Policy assignments, enforcement en compliance-evidence.
+- code: azure.locks.read
+  provider: azure
+  phase: p6
+  mode: read
+  risk: low
+  description: Lees resource-lockniveau en scope zonder lockwijziging.
+- code: azure.networkExposure.read
+  provider: azure
+  phase: p6
+  mode: read
+  risk: low
+  description: Lees bounded netwerkexposuremetadata zonder packet- of flowcontent.
+- code: azure.advisor.read
+  provider: azure
+  phase: p6
+  mode: read
+  risk: low
+  description: Lees Azure Advisor recommendations als evidence.
+- code: azure.backup.read
+  provider: azure
+  phase: p6
+  mode: read
+  risk: low
+  description: Lees backup-protection- en readinessmetadata zonder backupcontent.
+- code: azure.hygiene.read
+  provider: azure
+  phase: p6
+  mode: read
+  risk: low
+  description: Lees bounded resource-hygieneevidence zonder deleteautorisatie.
+- code: azure.budgets.read
+  provider: azure
+  phase: p6
+  mode: read
+  risk: low
+  description: Lees budget, current spend en forecast zonder notificationcontacts.
+- code: azure.cost.read
+  provider: azure
+  phase: p6
+  mode: read
+  risk: low
+  description: Lees geaggregeerde month-to-date kosten per resourcegroep.
+- code: azure.optimization.read
+  provider: azure
+  phase: p6
+  mode: read
+  risk: low
+  description: Lees evidence-only optimization proposals zonder uitvoerautorisatie.
+- code: azure.rbac.manage
+  provider: azure
+  phase: p6
+  mode: delegated
+  risk: critical
+  description: Beheer Azure role assignments.
+- code: security.incident.read
+  provider: platform
+  phase: p7
+  mode: read
+  risk: low
+  description: Lees securityincidentcontext.
+- code: serviceHealth.m365.read
+  provider: graph
+  phase: p7
+  mode: read
+  risk: low
+  description: Lees Microsoft 365 service-overviews en tenantrelevante issues.
+- code: serviceHealth.azure.read
+  provider: azure
+  phase: p7
+  mode: read
+  risk: low
+  description: Lees Azure Service Health-events op zichtbare subscriptions.
+- code: security.defender.incidents.read
+  provider: graph
+  phase: p7
+  mode: read
+  risk: low
+  description: Lees bounded Microsoft Defender XDR-incidentmetadata.
+- code: security.defender.alerts.read
+  provider: graph
+  phase: p7
+  mode: read
+  risk: low
+  description: Lees bounded Defender-alertmetadata zonder ruwe evidencecontent.
+- code: security.purview.cases.read
+  provider: graph
+  phase: p7
+  mode: read
+  risk: medium
+  description: Lees Purview eDiscovery-casemetadata zonder casecontent.
+- code: security.purview.retention.read
+  provider: graph
+  phase: p7
+  mode: read
+  risk: medium
+  description: Lees Purview-retentionlabelmetadata zonder contentcollectie.
+- code: security.sentinel.incidents.read
+  provider: azure
+  phase: p7
+  mode: read
+  risk: low
+  description: Lees Sentinel-incidentmetadata via zichtbare workspaces.
+- code: security.incident.manage
+  provider: platform
+  phase: p7
+  mode: platform
+  risk: medium
+  description: Maak en beheer een tenantgescopet intern incident.
+- code: security.evidence.read
+  provider: platform
+  phase: p7
+  mode: read
+  risk: high
+  description: Lees restricted evidencemetadata met afzonderlijke autorisatie en audit.
+- code: security.evidence.capture
+  provider: platform
+  phase: p7
+  mode: platform
+  risk: high
+  description: Leg een geminimaliseerde, versleutelde snapshot met hashketen vast.
+- code: security.containment.execute
+  provider: platform
+  phase: p7
+  mode: platform
+  risk: critical
+  description: Start evidence-first accountcontainment via bestaande typed actions.
+- code: configuration.read
+  provider: platform
+  phase: p8
+  mode: read
+  risk: medium
+  description: Lees tenantgescopete snapshot-, baseline-, drift- en recoverymetadata.
+- code: configuration.snapshot.capture
+  provider: platform
+  phase: p8
+  mode: read
+  risk: medium
+  description: Leg een encrypted normalized snapshot vast vanuit allowlisted inventory.
+- code: configuration.baseline.manage
+  provider: platform
+  phase: p8
+  mode: platform
+  risk: high
+  description: Maak, importeer en keur een immutable configurationbaseline goed.
+- code: configuration.drift.evaluate
+  provider: platform
+  phase: p8
+  mode: read
+  risk: medium
+  description: Vergelijk snapshots server-side semantisch met een approved baseline.
+- code: configuration.restore.execute
+  provider: platform
+  phase: p8
+  mode: platform
+  risk: critical
+  description: Voer een previewed controlled restore met canary en validation uit.
+- code: intelligence.search.read
+  provider: platform
+  phase: p9
+  mode: read
+  risk: low
+  description: Vertaal natuurlijke taal naar een begrensd tenantgescopet readplan.
+- code: intelligence.summary.read
+  provider: platform
+  phase: p9
+  mode: read
+  risk: medium
+  description: Maak een grounded samenvatting van findings, changes of operations.
+- code: intelligence.diagnostics.read
+  provider: platform
+  phase: p9
+  mode: read
+  risk: medium
+  description: Voer versioned guided diagnostic checks uit zonder providerwrite.
+- code: intelligence.report.generate
+  provider: platform
+  phase: p9
+  mode: read
+  risk: medium
+  description: Genereer een persistent grounded rapport binnen de platformboundary.
+- code: tenancy.switch
+  provider: platform
+  phase: p10
+  mode: platform
+  risk: medium
+  description: Wijzig de server-side actieve tenantcontext uitsluitend met een geldige tenantgrant.
+- code: tenancy.compare
+  provider: platform
+  phase: p10
+  mode: read
+  risk: medium
+  description: Vergelijk expliciet geselecteerde geautoriseerde tenantaggregaten zonder objectdata te mengen.
+- code: msp.delegated.read
+  provider: platform
+  phase: p10
+  mode: read
+  risk: medium
+  description: Lees geminimaliseerde GDAP- en Lighthouse-relatiemetadata voor de geautoriseerde portfolio.
+- code: hybrid.directory.read
+  provider: hybridad
+  phase: p10
+  mode: read
+  risk: medium
+  description: Verzamel read-only Hybrid AD-objectmetadata via een tenantgebonden workerzone.
+- code: worker.assignment.read
+  provider: platform
+  phase: p10
+  mode: read
+  risk: medium
+  description: Lees server-owned tenant-, provider- en operationassignments voor workerzones.
+- code: sovereign.cloud.read
+  provider: platform
+  phase: p10
+  mode: read
+  risk: low
+  description: Lees de vaste sovereign authority-, Graph- en ARM-endpointcatalogus zonder cross-cloud tokenfallback.
+- code: recovery.playbook.run
+  provider: platform
+  phase: p8
+  mode: platform
+  risk: critical
+  description: Coördineer een versioned non-destructive recoveryreadinessplaybook.

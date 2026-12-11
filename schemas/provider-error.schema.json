@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mcop.local/schemas/provider-error.schema.json",
+  "title": "ProviderError",
+  "type": "object",
+  "required": [
+    "category",
+    "code",
+    "safeMessage",
+    "retryable"
+  ],
+  "properties": {
+    "category": {
+      "enum": [
+        "Authentication",
+        "Authorization",
+        "CapabilityUnavailable",
+        "Validation",
+        "Conflict",
+        "ProtectedObject",
+        "Throttled",
+        "Timeout",
+        "ProviderUnavailable",
+        "PartialFailure",
+        "ExternalProvisioning",
+        "Internal"
+      ]
+    },
+    "code": {
+      "type": "string"
+    },
+    "safeMessage": {
+      "type": "string"
+    },
+    "recoveryActions": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "retryable": {
+      "type": "boolean"
+    },
+    "retryAfterSeconds": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "providerCode": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "technicalReference": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "additionalProperties": false
+}

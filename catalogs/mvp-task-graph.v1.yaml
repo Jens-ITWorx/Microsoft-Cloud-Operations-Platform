@@ -1,0 +1,83 @@
+version: 1
+milestones:
+- id: M0
+  name: Runnable foundation
+  dependsOn: []
+  exit:
+  - compose stack healthy
+  - setup shell persists
+  - CI green
+- id: M1
+  name: Mock disable-user vertical slice
+  dependsOn:
+  - M0
+  exit:
+  - AT-USER-001
+  - AT-USER-002
+  - AT-USER-003
+  - AT-AUD-001
+- id: M2
+  name: Provider/capability foundation
+  dependsOn:
+  - M1
+  exit:
+  - AT-CAP-001
+  - Graph read smoke optional
+- id: M3
+  name: Identity and groups
+  dependsOn:
+  - M2
+  exit:
+  - identity browser and action tests
+- id: M4
+  name: Licensing and bulk
+  dependsOn:
+  - M3
+  exit:
+  - AT-LIC-001
+  - AT-LIC-002
+  - AT-BULK-001
+- id: M5
+  name: Exchange
+  dependsOn:
+  - M2
+  - M3
+  exit:
+  - AT-MBX-001
+  - AT-MBX-002
+- id: M6
+  name: Azure
+  dependsOn:
+  - M2
+  exit:
+  - AT-AZ-001
+- id: M7
+  name: Persistent workflows
+  dependsOn:
+  - M3
+  - M4
+  - M5
+  exit:
+  - AT-ONB-001
+  - AT-ONB-002
+  - AT-OFF-001
+  - AT-OFF-002
+- id: M8
+  name: Findings, audit, operations
+  dependsOn:
+  - M1
+  - M7
+  exit:
+  - health scan
+  - audit/export
+  - job console
+- id: M9
+  name: Production hardening
+  dependsOn:
+  - M8
+  - M6
+  exit:
+  - security release gate
+  - backup/restore test
+  - Unraid smoke
+  - accessibility/performance gates

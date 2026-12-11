@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ProviderOperation",
+  "type": "object",
+  "required": [
+    "code",
+    "version",
+    "executor",
+    "provider",
+    "inputSchema",
+    "outputSchema"
+  ],
+  "properties": {
+    "code": {
+      "type": "string"
+    },
+    "version": {
+      "type": "integer"
+    },
+    "executor": {
+      "enum": [
+        "dotnet-provider",
+        "powershell-worker",
+        "composite"
+      ]
+    },
+    "provider": {
+      "type": "string"
+    },
+    "inputSchema": {
+      "type": "object"
+    },
+    "outputSchema": {
+      "type": "object"
+    },
+    "requiredCapability": {
+      "type": "string"
+    },
+    "timeoutSeconds": {
+      "type": "integer"
+    },
+    "retryPolicy": {
+      "type": "object"
+    }
+  },
+  "additionalProperties": false
+}

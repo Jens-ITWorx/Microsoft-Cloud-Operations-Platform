@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mcop.local/schemas/action-definition.schema.json",
+  "title": "MCOP Action Definition",
+  "type": "object",
+  "required": [
+    "code",
+    "version",
+    "name",
+    "targetTypes",
+    "executor",
+    "provider",
+    "capability",
+    "risk",
+    "reversibility",
+    "confirmation",
+    "input",
+    "prechecks",
+    "validation",
+    "compensation"
+  ],
+  "properties": {
+    "code": {
+      "type": "string",
+      "pattern": "^ACT-[A-Z0-9-]+$"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "targetTypes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "executor": {
+      "enum": [
+        "dotnet-provider",
+        "powershell-worker",
+        "composite",
+        "platform-service"
+      ]
+    },
+    "provider": {
+      "type": "string",
+      "minLength": 1
+    },
+    "capability": {
+      "type": "string",
+      "minLength": 1
+    },
+    "risk": {
+      "enum": [
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ]
+    },
+    "reversibility": {
+      "enum": [
+        "full",
+        "limited",
+        "compensationOnly",
+        "none"
+      ]
+    },
+    "confirmation": {
+      "enum": [
+        "none",
+        "standard",
+        "strong",
+        "typed",
+        "approval",
+        "blocked"
+      ]
+    },
+    "input": {
+      "type": "object",
+      "additionalProperties": {
+        "type": [
+          "string",
+          "number",
+          "integer",
+          "boolean",
+          "object",
+          "array",
+          "null"
+        ]
+      }
+    },
+    "prechecks": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
+    "validation": {
+      "type": "string",
+      "minLength": 1
+    },
+    "compensation": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "sensitiveResult": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false
+}

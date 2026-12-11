@@ -1,0 +1,235 @@
+name: mcop
+
+services:
+  postgres:
+    image: ${MCOP_POSTGRES_IMAGE:-postgres:18.4-bookworm@sha256:1961f96e6029a02c3812d7cb329a3b03a3ac2bb067058dec17b0f5596aca9296}
+    user: postgres
+    environment:
+      POSTGRES_DB: mcop
+      POSTGRES_USER: mcop
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+      TZ: ${TZ:-Europe/Brussels}
+    secrets:
+      - postgres_password
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mcop -d mcop"]
+      interval: 10s
+      timeout: 3s
+      retries: 20
+      start_period: 20s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
+    mem_limit: ${MCOP_POSTGRES_MEMORY_LIMIT:-2g}
+    cpus: ${MCOP_POSTGRES_CPU_LIMIT:-2}
+    pids_limit: 256
+    logging:
+      options:
+        max-size: 10m
+        max-file: "5"
+    restart: unless-stopped
+
+  api:
+    image: ${MCOP_API_IMAGE:?Set MCOP_API_IMAGE to an immutable MCOP API tag or digest}
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8080
+      MCOP_PROFILE: ${MCOP_PROFILE:-mock}
+      MCOP_ALLOW_MOCK_AUTH: "false"
+      MCOP_AUTO_BOOTSTRAP_MOCK: "false"
+      MCOP_ENABLE_DEMO: ${MCOP_ENABLE_DEMO:-false}
+      MCOP_DEMO_SCALE: ${MCOP_DEMO_SCALE:-1}
+      MCOP_REQUIRE_BOOTSTRAP_TOKEN: "true"
+      MCOP_DATABASE_PROVIDER: postgres
+      MCOP_DATABASE_CONNECTION: Host=postgres;Port=5432;Database=mcop;Username=mcop;GSS Encryption Mode=Disable
+      MCOP_POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+      MCOP_WORKER_SECRET_FILE: /run/secrets/worker_hmac
+      MCOP_DATA_PROTECTION_KEY_FILE: /run/secrets/data_encryption_key
+      MCOP_DATA_PROTECTION_KEYS_PATH: /app/data/keys
+      MCOP_BOOTSTRAP_TOKEN_FILE: /run/secrets/bootstrap_token
+      MCOP_EXPORT_PATH: /app/data/exports
+      MCOP_WORKER_ID: ${MCOP_WORKER_ID:-worker-01}
+      MCOP_WORKER_IMAGE_DIGEST: ${MCOP_WORKER_IMAGE_DIGEST:?Set the deployed worker image digest}
+      MCOP_READINESS_REQUIRE_EXTERNAL_WORKER: "true"
+      MCOP_READINESS_REQUIRE_PERSISTENT_KEYRING: "true"
+      MCOP_READINESS_HOSTED_LOOP_STALE_SECONDS: ${MCOP_READINESS_HOSTED_LOOP_STALE_SECONDS:-180}
+      MCOP_READINESS_WORKER_STALE_SECONDS: ${MCOP_READINESS_WORKER_STALE_SECONDS:-60}
+      MCOP_READINESS_DEEP_PROBE_INTERVAL_SECONDS: ${MCOP_READINESS_DEEP_PROBE_INTERVAL_SECONDS:-300}
+      MCOP_PUBLIC_ORIGIN: ${MCOP_PUBLIC_ORIGIN:?Set the public HTTPS origin or local mock origin}
+      MCOP_ALLOWED_HOSTS: ${MCOP_ALLOWED_HOSTS:?Set exact public host names}
+      MCOP_TRUSTED_PROXY_IPS: ${MCOP_WEB_INTERNAL_IP:-172.30.77.10}
+      MCOP_PLATFORM_OIDC_TENANT_ID: ${MCOP_PLATFORM_OIDC_TENANT_ID:-}
+      MCOP_PLATFORM_OIDC_CLIENT_ID: ${MCOP_PLATFORM_OIDC_CLIENT_ID:-}
+      MCOP_PLATFORM_OIDC_CLIENT_SECRET_FILE: ${MCOP_PLATFORM_OIDC_CLIENT_SECRET_FILE:-}
+      MCOP_PLATFORM_OIDC_INITIAL_OPERATOR_EMAIL: ${MCOP_PLATFORM_OIDC_INITIAL_OPERATOR_EMAIL:-}
+      MCOP_PLATFORM_OIDC_INITIAL_OPERATOR_DISPLAY_NAME: ${MCOP_PLATFORM_OIDC_INITIAL_OPERATOR_DISPLAY_NAME:-}
+      MCOP_GRAPH_PROVIDER_CLIENT_ID: ${MCOP_GRAPH_PROVIDER_CLIENT_ID:-}
+      MCOP_GRAPH_TENANT_ID: ${MCOP_GRAPH_TENANT_ID:-}
+      MCOP_GRAPH_REDIRECT_URI: ${MCOP_GRAPH_REDIRECT_URI:-}
+      MCOP_GRAPH_PROVIDER_CLIENT_SECRET_FILE: ${MCOP_GRAPH_PROVIDER_CLIENT_SECRET_FILE:-}
+      MCOP_EXCHANGE_PROVIDER_CLIENT_ID: ${MCOP_EXCHANGE_PROVIDER_CLIENT_ID:-}
+      MCOP_EXCHANGE_TENANT_ID: ${MCOP_EXCHANGE_TENANT_ID:-}
+      MCOP_EXCHANGE_REDIRECT_URI: ${MCOP_EXCHANGE_REDIRECT_URI:-}
+      MCOP_EXCHANGE_PROVIDER_CLIENT_SECRET_FILE: ${MCOP_EXCHANGE_PROVIDER_CLIENT_SECRET_FILE:-}
+      MCOP_EXCHANGE_EXECUTION_BOUNDARY: ${MCOP_EXCHANGE_EXECUTION_BOUNDARY:-}
+      MCOP_AZURE_PROVIDER_CLIENT_ID: ${MCOP_AZURE_PROVIDER_CLIENT_ID:-}
+      MCOP_AZURE_TENANT_ID: ${MCOP_AZURE_TENANT_ID:-}
+      MCOP_AZURE_REDIRECT_URI: ${MCOP_AZURE_REDIRECT_URI:-}
+      MCOP_AZURE_PROVIDER_CLIENT_SECRET_FILE: ${MCOP_AZURE_PROVIDER_CLIENT_SECRET_FILE:-}
+      MCOP_LIVE_WRITE_CONTROL_FILE: /run/secrets/live_write_control
+      TZ: ${TZ:-Europe/Brussels}
+    secrets:
+      - postgres_password
+      - worker_hmac
+      - data_encryption_key
+      - bootstrap_token
+      - platform_oidc_client_secret
+      - graph_provider_client_secret
+      - exchange_provider_client_secret
+      - azure_provider_client_secret
+      - live_write_control
+    volumes:
+      - export_data:/app/data/exports
+      - data_protection_keys:/app/data/keys
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid
+    read_only: true
+    init: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - frontend
+      - backend
+    healthcheck:
+      test: ["CMD", "/usr/bin/bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 && timeout 3 grep -q '200 OK' <&3"]
+      interval: 10s
+      timeout: 3s
+      retries: 18
+      start_period: 30s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: ${MCOP_API_MEMORY_LIMIT:-1g}
+    cpus: ${MCOP_API_CPU_LIMIT:-2}
+    pids_limit: 256
+    logging:
+      options:
+        max-size: 10m
+        max-file: "5"
+    restart: unless-stopped
+
+  worker-powershell:
+    image: ${MCOP_WORKER_IMAGE:?Set MCOP_WORKER_IMAGE to an immutable MCOP worker tag or digest}
+    environment:
+      MCOP_INTERNAL_API_URL: http://api:8080
+      MCOP_WORKER_SECRET_FILE: /run/secrets/worker_hmac
+      MCOP_WORKER_ID: ${MCOP_WORKER_ID:-worker-01}
+      MCOP_WORKER_IMAGE_DIGEST: ${MCOP_WORKER_IMAGE_DIGEST:?Set the deployed worker image digest}
+      HOME: /tmp/mcop
+      TZ: ${TZ:-Europe/Brussels}
+    secrets:
+      - worker_hmac
+    depends_on:
+      api:
+        condition: service_started
+    networks:
+      - backend
+    tmpfs:
+      - /tmp:size=32m,noexec,nosuid
+    read_only: true
+    init: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: ${MCOP_WORKER_MEMORY_LIMIT:-1g}
+    cpus: ${MCOP_WORKER_CPU_LIMIT:-2}
+    pids_limit: 128
+    logging:
+      options:
+        max-size: 10m
+        max-file: "5"
+    restart: unless-stopped
+
+  web:
+    image: ${MCOP_WEB_IMAGE:?Set MCOP_WEB_IMAGE to an immutable MCOP web tag or digest}
+    environment:
+      NODE_ENV: production
+      MCOP_API_PROXY_TARGET: http://api:8080
+      TZ: ${TZ:-Europe/Brussels}
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${MCOP_WEB_BIND_IP:-127.0.0.1}:${MCOP_WEB_PORT:-3000}:3000"
+    networks:
+      frontend:
+        ipv4_address: ${MCOP_WEB_INTERNAL_IP:-172.30.77.10}
+    tmpfs:
+      - /tmp:size=32m,noexec,nosuid
+    read_only: true
+    init: true
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 20s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: ${MCOP_WEB_MEMORY_LIMIT:-512m}
+    cpus: ${MCOP_WEB_CPU_LIMIT:-1}
+    pids_limit: 256
+    logging:
+      options:
+        max-size: 10m
+        max-file: "5"
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  export_data:
+  data_protection_keys:
+
+networks:
+  frontend:
+    ipam:
+      config:
+        - subnet: ${MCOP_FRONTEND_SUBNET:-172.30.77.0/24}
+  backend:
+    internal: true
+
+secrets:
+  postgres_password:
+    file: ${MCOP_SECRETS_PATH:-./secrets}/postgres-password
+  worker_hmac:
+    file: ${MCOP_SECRETS_PATH:-./secrets}/worker-hmac
+  data_encryption_key:
+    file: ${MCOP_SECRETS_PATH:-./secrets}/data-encryption-key
+  bootstrap_token:
+    file: ${MCOP_SECRETS_PATH:-./secrets}/bootstrap-token
+  platform_oidc_client_secret:
+    file: ${MCOP_SECRETS_PATH:-./secrets}/platform-oidc-client-secret
+  graph_provider_client_secret:
+    file: ${MCOP_SECRETS_PATH:-./secrets}/graph-provider-client-secret
+  exchange_provider_client_secret:
+    file: ${MCOP_SECRETS_PATH:-./secrets}/exchange-provider-client-secret
+  azure_provider_client_secret:
+    file: ${MCOP_SECRETS_PATH:-./secrets}/azure-provider-client-secret
+  live_write_control:
+    file: ${MCOP_SECRETS_PATH:-./secrets}/live-write-control.json

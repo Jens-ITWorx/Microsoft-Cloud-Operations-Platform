@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Relationship",
+  "type": "object",
+  "required": [
+    "sourceObjectId",
+    "targetObjectId",
+    "relationshipType",
+    "sourceProvider",
+    "confidence",
+    "discoveredAt"
+  ],
+  "properties": {
+    "sourceObjectId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "targetObjectId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "relationshipType": {
+      "type": "string"
+    },
+    "attributes": {
+      "type": "object"
+    },
+    "sourceProvider": {
+      "type": "string"
+    },
+    "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "discoveredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "verifiedAt": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    }
+  },
+  "additionalProperties": false
+}

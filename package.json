@@ -1,0 +1,38 @@
+{
+  "name": "microsoft-cloud-operations-platform",
+  "private": true,
+  "version": "2.0.0-rc.10",
+  "packageManager": "pnpm@10.34.0",
+  "engines": {
+    "node": "24.14.0"
+  },
+  "pnpm": {
+    "overrides": {
+      "brace-expansion@<1.1.18": "1.1.18",
+      "brace-expansion@>=2.0.0 <2.1.4": "2.1.4",
+      "brace-expansion@>=5.0.0 <5.0.9": "5.0.9",
+      "browserslist@<=4.28.6": "4.28.7",
+      "js-yaml@>=4.0.0 <4.3.1": "4.3.1",
+      "nanoid@<3.3.18": "3.3.18",
+      "postcss@<=8.5.25": "8.5.26",
+      "source-map-js@<1.2.2": "1.2.2",
+      "sharp@<0.35.0": "0.35.0"
+    }
+  },
+  "scripts": {
+    "dev:web": "pnpm --filter @mcop/web dev",
+    "build:web": "pnpm --filter @mcop/web build",
+    "lint": "pnpm --filter @mcop/web lint",
+    "typecheck": "pnpm --filter @mcop/web typecheck",
+    "test": "pnpm --filter @mcop/web test",
+    "test:e2e": "pnpm --filter @mcop/browser-tests exec playwright test --config playwright.config.ts",
+    "generate:api": "openapi-typescript openapi/mcop-mvp.openapi.yaml -o packages/api-client/src/schema.d.ts",
+    "check:api-client": "pnpm generate:api && git diff --exit-code -- packages/api-client/src/schema.d.ts",
+    "verify:spec": "py -3.13 scripts/validate-specification.py",
+    "verify": "pwsh -NoProfile -File scripts/verify.ps1"
+  },
+  "devDependencies": {
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.3"
+  }
+}

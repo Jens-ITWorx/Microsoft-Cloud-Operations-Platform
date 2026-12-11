@@ -1,0 +1,137 @@
+version: 1
+rules:
+- code: FND-IDENTITY-001
+  version: 1
+  targetType: identity.user
+  severity: low
+  title: Gebruiker heeft geen manager
+  requires:
+  - user.read
+  evaluation: manager relation absent and user archetype requires manager
+- code: FND-IDENTITY-002
+  version: 1
+  targetType: identity.user
+  severity: critical
+  title: Beschermd of privileged account zit in bulkdoelgroep
+  requires: []
+  evaluation: preview target is protected/current actor/privileged and bulk policy blocks inclusion
+  kind: operational-blocker
+- code: FND-IDENTITY-003
+  version: 1
+  targetType: identity.user
+  severity: medium
+  title: Source of authority is onbekend
+  requires:
+  - user.read
+  evaluation: sourceOfAuthority == unknown
+- code: FND-GROUP-001
+  version: 1
+  targetType: identity.group
+  severity: medium
+  title: Groep heeft geen eigenaar
+  requires:
+  - group.read
+  evaluation: owner count == 0 and group type in governed types
+- code: FND-GROUP-002
+  version: 1
+  targetType: identity.group
+  severity: high
+  title: Direct lidmaatschapsbeheer is niet geldig voor deze groep
+  requires:
+  - group.read
+  evaluation: group is dynamic or membership source does not support direct change
+  kind: operational-blocker
+- code: FND-LIC-001
+  version: 1
+  targetType: identity.user
+  severity: high
+  title: Licentieprovisioning bevat fouten
+  requires:
+  - license.read
+  evaluation: one or more license assignment states are error
+- code: FND-LIC-002
+  version: 1
+  targetType: identity.user
+  severity: high
+  title: Gelicenseerde gebruiker heeft geen gebruikslocatie
+  requires:
+  - license.read
+  evaluation: effective license present and usageLocation missing
+- code: FND-LIC-003
+  version: 1
+  targetType: licensing.sku
+  severity: high
+  title: Onvoldoende licentiecapaciteit voor het gevraagde profiel
+  requires:
+  - license.read
+  evaluation: requested effective assignments exceed available units
+  kind: preflight
+- code: FND-MBX-001
+  version: 1
+  targetType: exchange.mailbox
+  severity: high
+  title: Externe mailboxforwarding is ingeschakeld
+  requires:
+  - mailbox.forwarding.read
+  evaluation: forwarding enabled and target external
+- code: FND-MBX-002
+  version: 1
+  targetType: exchange.mailbox
+  severity: medium
+  title: Mailboxdelegatie verwijst naar een onoplosbare of verwijderde principal
+  requires:
+  - mailbox.delegation.read
+  evaluation: permission trustee cannot be resolved to active managed object
+- code: FND-AZ-001
+  version: 1
+  targetType: azure.resource
+  severity: medium
+  title: Resource mist owner-tag
+  requires:
+  - azure.resource.read
+  evaluation: environment governed and required owner tag missing
+- code: FND-AZ-002
+  version: 1
+  targetType: azure.resource
+  severity: medium
+  title: Managed disk lijkt niet gekoppeld
+  requires:
+  - azure.resource.read
+  evaluation: disk attachment absent with fresh complete inventory
+- code: FND-AZ-003
+  version: 1
+  targetType: azure.resource
+  severity: medium
+  title: Publiek IP-adres lijkt niet gekoppeld
+  requires:
+  - azure.resource.read
+  evaluation: public IP has no association with fresh complete Azure inventory
+- code: FND-PLATFORM-001
+  version: 1
+  targetType: platform.providerConnection
+  severity: medium
+  title: Providerpermissions zijn onvolledig
+  requires: []
+  evaluation: required MVP capability unavailable due to permission/role
+- code: FND-PLATFORM-002
+  version: 1
+  targetType: platform.providerConnection
+  severity: high
+  title: Inventaris is te oud
+  requires: []
+  evaluation: freshness policy exceeded
+- code: FND-PLATFORM-003
+  version: 1
+  targetType: platform.providerConnection
+  severity: high
+  title: Worker- of providermodule is incompatibel
+  requires: []
+  evaluation: worker/provider contract or pinned module compatibility check failed
+- code: FND-PLATFORM-012
+  version: 1
+  targetType: platform.audit
+  severity: critical
+  title: Auditwrite of integriteitscontrole is mislukt
+  requires: []
+  evaluation: required audit transaction or integrity verification failed
+  kind: platform-critical

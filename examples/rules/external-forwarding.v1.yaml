@@ -1,0 +1,21 @@
+code: FND-MBX-001
+version: 1
+title: Externe mailboxforwarding is ingeschakeld
+targetType: exchange.mailbox
+severity: high
+requiredCapability: mailbox.forwarding.read
+evaluation:
+  all:
+    - property: forwarding.enabled
+      equals: true
+    - property: forwarding.external
+      equals: true
+evidence:
+  - primarySmtpAddress
+  - forwarding.targetDomain
+  - collectedAt
+recommendation: Controleer de legitimiteit en schakel forwarding uit wanneer ze niet expliciet is goedgekeurd.
+exceptionPolicy:
+  allowed: true
+  requiresExpiry: true
+  requiresCompensatingControls: true

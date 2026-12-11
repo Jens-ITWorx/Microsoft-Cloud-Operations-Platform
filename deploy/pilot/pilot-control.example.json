@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "status": "template",
+  "tenantId": null,
+  "publicOrigin": null,
+  "operatorUpn": null,
+  "approverUpn": null,
+  "testObjectPrefix": "MCOP-E2E-",
+  "readOnly": true,
+  "writesAuthorized": false,
+  "azureSubscriptionId": null,
+  "azureResourceGroup": "MCOP-E2E-RG",
+  "protectedObjectIds": [],
+  "writeWindow": null,
+  "writeAllowlist": []
+}

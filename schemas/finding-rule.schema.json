@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mcop.local/schemas/finding-rule.schema.json",
+  "title": "MCOP Finding Rule",
+  "type": "object",
+  "required": [
+    "code",
+    "version",
+    "title",
+    "targetType",
+    "severity",
+    "requires",
+    "evaluation"
+  ],
+  "properties": {
+    "code": {
+      "type": "string",
+      "pattern": "^FND-[A-Z0-9-]+$"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "targetType": {
+      "type": "string",
+      "minLength": 1
+    },
+    "severity": {
+      "enum": [
+        "info",
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ]
+    },
+    "requires": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
+    "evaluation": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "object"
+        }
+      ]
+    },
+    "kind": {
+      "enum": [
+        "persistent",
+        "operational-blocker",
+        "preflight",
+        "platform-critical"
+      ]
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "recommendation": {
+      "type": "string"
+    },
+    "exceptionPolicy": {
+      "type": "object"
+    }
+  },
+  "additionalProperties": false
+}

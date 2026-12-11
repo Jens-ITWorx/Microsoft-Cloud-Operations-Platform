@@ -1,0 +1,802 @@
+[
+  {
+    "code": "ACT-PLAT-001",
+    "domain": "Platform",
+    "name": "Connect provider",
+    "phase": "MVP",
+    "risk": "medium",
+    "purpose": "Start een providerconsent/sessionflow en valideer tenant."
+  },
+  {
+    "code": "ACT-PLAT-002",
+    "domain": "Platform",
+    "name": "Disconnect provider",
+    "phase": "MVP",
+    "risk": "medium",
+    "purpose": "Verwijder lokale provider session/tokenstate en markeer capabilities unavailable."
+  },
+  {
+    "code": "ACT-PLAT-003",
+    "domain": "Platform",
+    "name": "Refresh capabilities",
+    "phase": "MVP",
+    "risk": "low",
+    "purpose": "Herbereken roles, scopes, license and provider support."
+  },
+  {
+    "code": "ACT-PLAT-004",
+    "domain": "Platform",
+    "name": "Add protected object",
+    "phase": "MVP",
+    "risk": "high",
+    "purpose": "Bescherm exact object of selector tegen geselecteerde writes."
+  },
+  {
+    "code": "ACT-SYNC-001",
+    "domain": "Platform",
+    "name": "Refresh object",
+    "phase": "MVP",
+    "risk": "low",
+    "purpose": "Vernieuw één object en relevante relaties via de juiste provider."
+  },
+  {
+    "code": "ACT-SYNC-002",
+    "domain": "Platform",
+    "name": "Start provider inventory",
+    "phase": "MVP",
+    "risk": "low",
+    "purpose": "Start een begrensde full/delta/scoped inventarisrun en update freshness."
+  },
+  {
+    "code": "ACT-PLAT-005",
+    "domain": "Platform",
+    "name": "Remove protected object",
+    "phase": "Next",
+    "risk": "critical",
+    "purpose": "Verwijder bescherming met sterke confirmation en audit."
+  },
+  {
+    "code": "ACT-USER-001",
+    "domain": "Identity",
+    "name": "Disable user sign-in",
+    "phase": "MVP",
+    "risk": "medium",
+    "purpose": "Blokkeer aanmelding."
+  },
+  {
+    "code": "ACT-USER-002",
+    "domain": "Identity",
+    "name": "Enable user sign-in",
+    "phase": "MVP",
+    "risk": "medium",
+    "purpose": "Activeer aanmelding."
+  },
+  {
+    "code": "ACT-USER-003",
+    "domain": "Identity",
+    "name": "Revoke sessions",
+    "phase": "MVP",
+    "risk": "medium",
+    "purpose": "Trek actieve sessions/refresh context in."
+  },
+  {
+    "code": "ACT-USER-004",
+    "domain": "Identity",
+    "name": "Set usage location",
+    "phase": "MVP",
+    "risk": "low",
+    "purpose": "Wijzig usage location."
+  },
+  {
+    "code": "ACT-USER-005",
+    "domain": "Identity",
+    "name": "Update basic profile",
+    "phase": "MVP",
+    "risk": "low",
+    "purpose": "Wijzig cloud-managed basisproperties."
+  },
+  {
+    "code": "ACT-USER-006",
+    "domain": "Identity",
+    "name": "Create cloud user",
+    "phase": "MVP",
+    "risk": "medium",
+    "purpose": "Maak een cloud-only user uitsluitend binnen de onboardingworkflow; manager blijft onderdeel van ACT-USER-005."
+  },
+  {
+    "code": "ACT-USER-010",
+    "domain": "Identity",
+    "name": "Reset password",
+    "phase": "Next",
+    "risk": "high",
+    "purpose": "Reset password via veilige one-time handoff."
+  },
+  {
+    "code": "ACT-USER-011",
+    "domain": "Identity",
+    "name": "Force password change",
+    "phase": "Next",
+    "risk": "medium",
+    "purpose": "Forceer wijziging bij volgende login."
+  },
+  {
+    "code": "ACT-USER-012",
+    "domain": "Identity",
+    "name": "Invite guest",
+    "phase": "Next",
+    "risk": "medium",
+    "purpose": "Maak B2B invitation met sponsor/context."
+  },
+  {
+    "code": "ACT-USER-013",
+    "domain": "Identity",
+    "name": "Resend guest invitation",
+    "phase": "Next",
+    "risk": "low",
+    "purpose": "Verzend invitation opnieuw."
+  },
+  {
+    "code": "ACT-USER-014",
+    "domain": "Identity",
+    "name": "Restore deleted user",
+    "phase": "Later",
+    "risk": "high",
+    "purpose": "Herstel soft-deleted user na impactcheck."
+  },
+  {
+    "code": "ACT-USER-015",
+    "domain": "Identity",
+    "name": "Soft delete user",
+    "phase": "Later",
+    "risk": "critical",
+    "purpose": "Verwijder user naar recoverable state."
+  },
+  {
+    "code": "ACT-USER-016",
+    "domain": "Identity",
+    "name": "Hard delete user",
+    "phase": "Out",
+    "risk": "critical",
+    "purpose": "Bewust buiten kernplatform tot afzonderlijke productbeslissing."
+  },
+  {
+    "code": "ACT-AUTHM-001",
+    "domain": "Identity Security",
+    "name": "Create Temporary Access Pass",
+    "phase": "Later",
+    "risk": "high",
+    "purpose": "Maak tijdgebonden TAP met one-time handoff."
+  },
+  {
+    "code": "ACT-AUTHM-002",
+    "domain": "Identity Security",
+    "name": "Remove authentication method",
+    "phase": "Later",
+    "risk": "high",
+    "purpose": "Verwijder geselecteerde methode."
+  },
+  {
+    "code": "ACT-AUTHM-003",
+    "domain": "Identity Security",
+    "name": "Require MFA re-registration",
+    "phase": "Later",
+    "risk": "high",
+    "purpose": "Start herregistratieflow."
+  },
+  {
+    "code": "ACT-ROLE-001",
+    "domain": "Privileged Access",
+    "name": "Activate PIM role",
+    "phase": "Later",
+    "risk": "high",
+    "purpose": "Activeer eligible role met reason/duration."
+  },
+  {
+    "code": "ACT-ROLE-002",
+    "domain": "Privileged Access",
+    "name": "Assign eligible role",
+    "phase": "Later",
+    "risk": "critical",
+    "purpose": "Maak time-bound PIM eligibility."
+  },
+  {
+    "code": "ACT-ROLE-003",
+    "domain": "Privileged Access",
+    "name": "Remove role assignment",
+    "phase": "Later",
+    "risk": "critical",
+    "purpose": "Verwijder privileged access."
+  },
+  {
+    "code": "ACT-GROUP-001",
+    "domain": "Groups",
+    "name": "Add member",
+    "phase": "MVP",
+    "risk": "medium",
+    "purpose": "Voeg direct member toe."
+  },
+  {
+    "code": "ACT-GROUP-002",
+    "domain": "Groups",
+    "name": "Remove member",
+    "phase": "MVP",
+    "risk": "medium",
+    "purpose": "Verwijder direct member."
+  },
+  {
+    "code": "ACT-GROUP-003",
+    "domain": "Groups",
+    "name": "Add owner",
+    "phase": "Next",
+    "risk": "medium",
+    "purpose": "Voeg group owner toe."
+  },
+  {
+    "code": "ACT-GROUP-004",
+    "domain": "Groups",
+    "name": "Remove owner",
+    "phase": "Next",
+    "risk": "high",
+    "purpose": "Verwijder owner met minimum-ownercheck."
+  },
+  {
+    "code": "ACT-GROUP-005",
+    "domain": "Groups",
+    "name": "Create group",
+    "phase": "Next",
+    "risk": "medium",
+    "purpose": "Maak group volgens template/naming."
+  },
+  {
+    "code": "ACT-GROUP-006",
+    "domain": "Groups",
+    "name": "Update group metadata",
+    "phase": "Next",
+    "risk": "low",
+    "purpose": "Wijzig naam/description/ownership metadata."
+  },
+  {
+    "code": "ACT-GROUP-007",
+    "domain": "Groups",
+    "name": "Delete group",
+    "phase": "Later",
+    "risk": "critical",
+    "purpose": "Lifecycle/impact-driven deletion."
+  },
+  {
+    "code": "ACT-LIC-001",
+    "domain": "Licensing",
+    "name": "Assign license",
+    "phase": "MVP",
+    "risk": "medium",
+    "purpose": "Ken direct SKU/serviceplans toe."
+  },
+  {
+    "code": "ACT-LIC-002",
+    "domain": "Licensing",
+    "name": "Remove license",
+    "phase": "MVP",
+    "risk": "high",
+    "purpose": "Verwijder directe assignment na impact."
+  },
+  {
+    "code": "ACT-LIC-003",
+    "domain": "Licensing",
+    "name": "Change disabled service plans",
+    "phase": "Next",
+    "risk": "high",
+    "purpose": "Wijzig enabled serviceplans."
+  },
+  {
+    "code": "ACT-LIC-004",
+    "domain": "Licensing",
+    "name": "Apply license profile",
+    "phase": "Next",
+    "risk": "medium",
+    "purpose": "Converge user naar profile."
+  },
+  {
+    "code": "ACT-LIC-005",
+    "domain": "Licensing",
+    "name": "Manage group-based license",
+    "phase": "Later",
+    "risk": "high",
+    "purpose": "Beheer SKU op licensing group."
+  },
+  {
+    "code": "ACT-MBX-001",
+    "domain": "Exchange",
+    "name": "Add Full Access",
+    "phase": "MVP",
+    "risk": "medium",
+    "purpose": "Geef Full Access."
+  },
+  {
+    "code": "ACT-MBX-002",
+    "domain": "Exchange",
+    "name": "Remove Full Access",
+    "phase": "MVP",
+    "risk": "medium",
+    "purpose": "Verwijder Full Access."
+  },
+  {
+    "code": "ACT-MBX-003",
+    "domain": "Exchange",
+    "name": "Add Send As",
+    "phase": "MVP",
+    "risk": "high",
+    "purpose": "Geef Send As."
+  },
+  {
+    "code": "ACT-MBX-004",
+    "domain": "Exchange",
+    "name": "Remove Send As",
+    "phase": "MVP",
+    "risk": "medium",
+    "purpose": "Verwijder Send As."
+  },
+  {
+    "code": "ACT-MBX-005",
+    "domain": "Exchange",
+    "name": "Add Send on Behalf",
+    "phase": "MVP",
+    "risk": "medium",
+    "purpose": "Geef Send on Behalf."
+  },
+  {
+    "code": "ACT-MBX-006",
+    "domain": "Exchange",
+    "name": "Remove Send on Behalf",
+    "phase": "MVP",
+    "risk": "medium",
+    "purpose": "Verwijder Send on Behalf."
+  },
+  {
+    "code": "ACT-MBX-007",
+    "domain": "Exchange",
+    "name": "Add alias",
+    "phase": "MVP",
+    "risk": "low",
+    "purpose": "Voeg SMTP alias toe."
+  },
+  {
+    "code": "ACT-MBX-008",
+    "domain": "Exchange",
+    "name": "Remove alias",
+    "phase": "MVP",
+    "risk": "medium",
+    "purpose": "Verwijder niet-primary alias."
+  },
+  {
+    "code": "ACT-MBX-009",
+    "domain": "Exchange",
+    "name": "Disable external forwarding",
+    "phase": "MVP",
+    "risk": "medium",
+    "purpose": "Schakel externe forwarding uit."
+  },
+  {
+    "code": "ACT-MBX-010",
+    "domain": "Exchange",
+    "name": "Convert to shared mailbox",
+    "phase": "MVP",
+    "risk": "high",
+    "purpose": "Converteer binnen offboarding."
+  },
+  {
+    "code": "ACT-MBX-011",
+    "domain": "Exchange",
+    "name": "Configure mailbox forwarding",
+    "phase": "MVP",
+    "risk": "high",
+    "purpose": "Configureer intern of expliciet goedgekeurd extern doorsturen met capture van de vorige toestand."
+  },
+  {
+    "code": "ACT-MBX-012",
+    "domain": "Exchange",
+    "name": "Configure automatic replies",
+    "phase": "MVP",
+    "risk": "medium",
+    "purpose": "Configureer interne/externe automatische antwoorden met optioneel tijdvenster."
+  },
+  {
+    "code": "ACT-MBX-013",
+    "domain": "Exchange",
+    "name": "Create shared mailbox",
+    "phase": "Next",
+    "risk": "medium",
+    "purpose": "Maak een gedeelde mailbox met eigenaar, alias- en delegatiecontext."
+  },
+  {
+    "code": "ACT-MBX-014",
+    "domain": "Exchange",
+    "name": "Set mailbox quota",
+    "phase": "Later",
+    "risk": "medium",
+    "purpose": "Wijzig mailboxquota binnen licentie- en productgrenzen."
+  },
+  {
+    "code": "ACT-MBX-015",
+    "domain": "Exchange",
+    "name": "Enable mailbox archive",
+    "phase": "Later",
+    "risk": "medium",
+    "purpose": "Activeer online archief wanneer licentie en beleid dit toelaten."
+  },
+  {
+    "code": "ACT-MAILFLOW-001",
+    "domain": "Exchange",
+    "name": "Create/update transport rule",
+    "phase": "Later",
+    "risk": "critical",
+    "purpose": "Wijzig mailflowrule met config snapshot/canary."
+  },
+  {
+    "code": "ACT-MAILFLOW-002",
+    "domain": "Exchange",
+    "name": "Enable DKIM",
+    "phase": "Later",
+    "risk": "high",
+    "purpose": "Activeer DKIM na DNS preflight."
+  },
+  {
+    "code": "ACT-TEAM-001",
+    "domain": "Collaboration",
+    "name": "Create Team from template",
+    "phase": "Later",
+    "risk": "medium",
+    "purpose": "Maak Team/group/site als lifecycle unit."
+  },
+  {
+    "code": "ACT-TEAM-002",
+    "domain": "Collaboration",
+    "name": "Add Team owner",
+    "phase": "Later",
+    "risk": "medium",
+    "purpose": "Voeg owner toe."
+  },
+  {
+    "code": "ACT-TEAM-003",
+    "domain": "Collaboration",
+    "name": "Archive Team",
+    "phase": "Later",
+    "risk": "high",
+    "purpose": "Archiveer inactief Team."
+  },
+  {
+    "code": "ACT-TEAM-004",
+    "domain": "Collaboration",
+    "name": "Restore Team",
+    "phase": "Later",
+    "risk": "medium",
+    "purpose": "Herstel gearchiveerd Team."
+  },
+  {
+    "code": "ACT-SP-001",
+    "domain": "Collaboration",
+    "name": "Change site sharing",
+    "phase": "Later",
+    "risk": "high",
+    "purpose": "Wijzig external sharing."
+  },
+  {
+    "code": "ACT-OD-001",
+    "domain": "Collaboration",
+    "name": "Grant OneDrive transfer access",
+    "phase": "Later",
+    "risk": "high",
+    "purpose": "Geef time-bound transfer access."
+  },
+  {
+    "code": "ACT-DEVICE-001",
+    "domain": "Devices",
+    "name": "Sync device",
+    "phase": "Later",
+    "risk": "low",
+    "purpose": "Vraag Intune sync."
+  },
+  {
+    "code": "ACT-DEVICE-002",
+    "domain": "Devices",
+    "name": "Restart device",
+    "phase": "Later",
+    "risk": "high",
+    "purpose": "Vraag remote restart."
+  },
+  {
+    "code": "ACT-DEVICE-003",
+    "domain": "Devices",
+    "name": "Rename device",
+    "phase": "Later",
+    "risk": "medium",
+    "purpose": "Wijzig managed device name."
+  },
+  {
+    "code": "ACT-DEVICE-004",
+    "domain": "Devices",
+    "name": "Retire device",
+    "phase": "Later",
+    "risk": "high",
+    "purpose": "Verwijder corporate data/management volgens platform semantics."
+  },
+  {
+    "code": "ACT-DEVICE-005",
+    "domain": "Devices",
+    "name": "Wipe device",
+    "phase": "Later",
+    "risk": "critical",
+    "purpose": "Critical irreversible wipe request."
+  },
+  {
+    "code": "ACT-DEVICE-006",
+    "domain": "Devices",
+    "name": "Autopilot Reset",
+    "phase": "Later",
+    "risk": "critical",
+    "purpose": "Reset managed Windows device."
+  },
+  {
+    "code": "ACT-APP-001",
+    "domain": "Applications",
+    "name": "Add application owner",
+    "phase": "Later",
+    "risk": "medium",
+    "purpose": "Voeg accountable owner toe."
+  },
+  {
+    "code": "ACT-APP-002",
+    "domain": "Applications",
+    "name": "Disable service principal",
+    "phase": "Later",
+    "risk": "critical",
+    "purpose": "Blokkeer application sign-in na dependencycheck."
+  },
+  {
+    "code": "ACT-APP-003",
+    "domain": "Applications",
+    "name": "Create secondary credential",
+    "phase": "Later",
+    "risk": "high",
+    "purpose": "Maak credential voor rotation workflow."
+  },
+  {
+    "code": "ACT-APP-004",
+    "domain": "Applications",
+    "name": "Remove old credential",
+    "phase": "Later",
+    "risk": "critical",
+    "purpose": "Verwijder credential na usage validation."
+  },
+  {
+    "code": "ACT-APP-005",
+    "domain": "Applications",
+    "name": "Delete app/service principal",
+    "phase": "Later",
+    "risk": "critical",
+    "purpose": "Lifecycle deletion met dependency evidence."
+  },
+  {
+    "code": "ACT-CA-001",
+    "domain": "Identity Security",
+    "name": "Set Conditional Access report-only",
+    "phase": "Later",
+    "risk": "critical",
+    "purpose": "Rollout policy in report-only."
+  },
+  {
+    "code": "ACT-CA-002",
+    "domain": "Identity Security",
+    "name": "Enable Conditional Access policy",
+    "phase": "Later",
+    "risk": "critical",
+    "purpose": "Enable na canary/recovery checks."
+  },
+  {
+    "code": "ACT-CA-003",
+    "domain": "Identity Security",
+    "name": "Disable Conditional Access policy",
+    "phase": "Later",
+    "risk": "critical",
+    "purpose": "Disable met break-glass/recovery context."
+  },
+  {
+    "code": "ACT-AZVM-001",
+    "domain": "Azure",
+    "name": "Start VM",
+    "phase": "MVP",
+    "risk": "medium",
+    "purpose": "Start VM."
+  },
+  {
+    "code": "ACT-AZVM-002",
+    "domain": "Azure",
+    "name": "Stop/deallocate VM",
+    "phase": "MVP",
+    "risk": "high",
+    "purpose": "Stop/deallocate VM."
+  },
+  {
+    "code": "ACT-AZVM-003",
+    "domain": "Azure",
+    "name": "Restart VM",
+    "phase": "MVP",
+    "risk": "high",
+    "purpose": "Restart VM."
+  },
+  {
+    "code": "ACT-AZ-001",
+    "domain": "Azure",
+    "name": "Apply tags",
+    "phase": "Next",
+    "risk": "medium",
+    "purpose": "Converge required tags."
+  },
+  {
+    "code": "ACT-AZ-002",
+    "domain": "Azure",
+    "name": "Add resource lock",
+    "phase": "Next",
+    "risk": "high",
+    "purpose": "Bescherm resource/scope."
+  },
+  {
+    "code": "ACT-AZ-003",
+    "domain": "Azure",
+    "name": "Remove resource lock",
+    "phase": "Later",
+    "risk": "critical",
+    "purpose": "Verwijder lock met change context."
+  },
+  {
+    "code": "ACT-AZ-004",
+    "domain": "Azure",
+    "name": "Create snapshot",
+    "phase": "Later",
+    "risk": "high",
+    "purpose": "Maak managed disk snapshot."
+  },
+  {
+    "code": "ACT-AZ-005",
+    "domain": "Azure",
+    "name": "Start backup",
+    "phase": "Later",
+    "risk": "medium",
+    "purpose": "Start on-demand backup."
+  },
+  {
+    "code": "ACT-AZ-006",
+    "domain": "Azure",
+    "name": "Restart App Service",
+    "phase": "Later",
+    "risk": "high",
+    "purpose": "Restart app workload."
+  },
+  {
+    "code": "ACT-AZRBAC-001",
+    "domain": "Azure Access",
+    "name": "Assign RBAC role",
+    "phase": "Later",
+    "risk": "critical",
+    "purpose": "Geef time/scope-limited role."
+  },
+  {
+    "code": "ACT-AZRBAC-002",
+    "domain": "Azure Access",
+    "name": "Remove RBAC role",
+    "phase": "Later",
+    "risk": "critical",
+    "purpose": "Verwijder assignment."
+  },
+  {
+    "code": "ACT-DNS-001",
+    "domain": "Domains",
+    "name": "Publish/modify DNS record",
+    "phase": "Later",
+    "risk": "critical",
+    "purpose": "Wijzig DNS via configured provider."
+  },
+  {
+    "code": "ACT-CERT-001",
+    "domain": "Credentials",
+    "name": "Rotate certificate/secret",
+    "phase": "Later",
+    "risk": "critical",
+    "purpose": "Start controlled credential rotation workflow."
+  },
+  {
+    "code": "ACT-FND-001",
+    "domain": "Governance",
+    "name": "Assign finding",
+    "phase": "MVP",
+    "risk": "low",
+    "purpose": "Wijs finding toe."
+  },
+  {
+    "code": "ACT-FND-002",
+    "domain": "Governance",
+    "name": "Resolve finding",
+    "phase": "MVP",
+    "risk": "medium",
+    "purpose": "Resolve met reevaluation/reason."
+  },
+  {
+    "code": "ACT-FND-003",
+    "domain": "Governance",
+    "name": "Reconcile findings",
+    "phase": "MVP",
+    "risk": "low",
+    "purpose": "Open, update, resolve of reopen findings op basis van een versioned rule-evaluation run."
+  },
+  {
+    "code": "ACT-EXC-001",
+    "domain": "Governance",
+    "name": "Create exception",
+    "phase": "Next",
+    "risk": "high",
+    "purpose": "Leg tijdelijke risk exception vast."
+  },
+  {
+    "code": "ACT-EXC-002",
+    "domain": "Governance",
+    "name": "Revoke exception",
+    "phase": "Next",
+    "risk": "medium",
+    "purpose": "Beëindig exception en reevaluate."
+  },
+  {
+    "code": "ACT-REVIEW-001",
+    "domain": "Governance",
+    "name": "Record access review decision",
+    "phase": "Later",
+    "risk": "medium",
+    "purpose": "Leg reviewerdecision vast."
+  },
+  {
+    "code": "ACT-INC-001",
+    "domain": "Incident",
+    "name": "Create incident",
+    "phase": "Next",
+    "risk": "low",
+    "purpose": "Maak incident uit signal/finding."
+  },
+  {
+    "code": "ACT-INC-002",
+    "domain": "Incident",
+    "name": "Change incident status",
+    "phase": "Next",
+    "risk": "medium",
+    "purpose": "Verplaats gecontroleerd door incident lifecycle."
+  },
+  {
+    "code": "ACT-INC-003",
+    "domain": "Incident",
+    "name": "Start containment playbook",
+    "phase": "Later",
+    "risk": "critical",
+    "purpose": "Start security containment workflow."
+  },
+  {
+    "code": "ACT-SCHED-001",
+    "domain": "Operations",
+    "name": "Schedule action/workflow",
+    "phase": "Next",
+    "risk": "high",
+    "purpose": "Plan met revalidation at execution."
+  },
+  {
+    "code": "ACT-EXPORT-001",
+    "domain": "Reporting",
+    "name": "Export filtered data",
+    "phase": "MVP",
+    "risk": "low",
+    "purpose": "Maak geclassificeerde tijdgebonden export."
+  },
+  {
+    "code": "ACT-NOTIFY-001",
+    "domain": "Integrations",
+    "name": "Send operational notification",
+    "phase": "Next",
+    "risk": "medium",
+    "purpose": "Stuur approved template naar resolved audience."
+  }
+]

@@ -1,0 +1,440 @@
+version: 1
+machines:
+  actionPreview:
+    initial: ready
+    terminal:
+    - consumed
+    - expired
+    - stale
+    - blocked
+    transitions:
+      ready:
+      - consumed
+      - expired
+      - stale
+      blocked: []
+      expired: []
+      stale: []
+      consumed: []
+  actionRun:
+    initial: queued
+    terminal:
+    - succeeded
+    - partiallySucceeded
+    - failed
+    - validationUnknown
+    - cancelled
+    transitions:
+      queued:
+      - running
+      - cancelRequested
+      - failed
+      running:
+      - waitingExternal
+      - validating
+      - partiallySucceeded
+      - failed
+      - cancelRequested
+      waitingExternal:
+      - running
+      - validating
+      - failed
+      - cancelRequested
+      validating:
+      - succeeded
+      - partiallySucceeded
+      - validationUnknown
+      - failed
+      cancelRequested:
+      - cancelled
+      - running
+      - waitingExternal
+      - validating
+      succeeded: []
+      partiallySucceeded: []
+      failed: []
+      validationUnknown: []
+      cancelled: []
+  job:
+    initial: queued
+    terminal:
+    - succeeded
+    - partial
+    - failed
+    - deadLetter
+    - cancelled
+    transitions:
+      queued:
+      - leased
+      - cancelled
+      leased:
+      - running
+      - recovering
+      - cancelled
+      running:
+      - waitingExternal
+      - waitingForAuthentication
+      - validating
+      - succeeded
+      - partial
+      - failed
+      - recovering
+      - cancelRequested
+      waitingExternal:
+      - running
+      - validating
+      - failed
+      - cancelRequested
+      waitingForAuthentication:
+      - running
+      - failed
+      - cancelRequested
+      validating:
+      - succeeded
+      - partial
+      - failed
+      cancelRequested:
+      - cancelled
+      - running
+      - waitingExternal
+      - validating
+      recovering:
+      - queued
+      - deadLetter
+      succeeded: []
+      partial: []
+      failed: []
+      deadLetter: []
+      cancelled: []
+  workflowRun:
+    initial: draft
+    terminal:
+    - blocked
+    - expired
+    - succeeded
+    - partiallySucceeded
+    - failed
+    - cancelled
+    - needsManualIntervention
+    transitions:
+      draft:
+      - previewReady
+      - cancelled
+      previewReady:
+      - confirmed
+      - blocked
+      - expired
+      - stale
+      - cancelled
+      stale:
+      - previewReady
+      - cancelled
+      confirmed:
+      - queued
+      queued:
+      - running
+      - cancelRequested
+      - failed
+      running:
+      - waiting
+      - partiallySucceeded
+      - succeeded
+      - failed
+      - cancelRequested
+      - needsManualIntervention
+      - compensating
+      waiting:
+      - running
+      - cancelRequested
+      - failed
+      - needsManualIntervention
+      cancelRequested:
+      - cancelled
+      - running
+      - waiting
+      - compensating
+      compensating:
+      - cancelled
+      - failed
+      - needsManualIntervention
+      blocked: []
+      expired: []
+      succeeded: []
+      partiallySucceeded: []
+      failed: []
+      cancelled: []
+      needsManualIntervention: []
+  workflowStep:
+    initial: pending
+    terminal:
+    - succeeded
+    - skipped
+    - failed
+    - cancelled
+    - compensated
+    transitions:
+      pending:
+      - ready
+      - skipped
+      - cancelled
+      ready:
+      - running
+      - skipped
+      - cancelled
+      running:
+      - waiting
+      - succeeded
+      - failed
+      - cancelled
+      - compensating
+      waiting:
+      - running
+      - failed
+      - cancelled
+      compensating:
+      - compensated
+      - failed
+      succeeded: []
+      skipped: []
+      failed: []
+      cancelled: []
+      compensated: []
+  finding:
+    initial: new
+    terminal: []
+    transitions:
+      new:
+      - assigned
+      - inProgress
+      - resolved
+      - exception
+      - unableToVerify
+      assigned:
+      - inProgress
+      - resolved
+      - exception
+      - unableToVerify
+      inProgress:
+      - resolved
+      - exception
+      - unableToVerify
+      resolved:
+      - reopened
+      exception:
+      - reopened
+      - resolved
+      unableToVerify:
+      - new
+      - resolved
+      reopened:
+      - assigned
+      - inProgress
+      - resolved
+      - exception
+      - unableToVerify
+  syncRun:
+    initial: queued
+    terminal:
+    - succeeded
+    - partiallySucceeded
+    - failed
+    - cancelled
+    transitions:
+      queued:
+      - running
+      - cancelled
+      running:
+      - succeeded
+      - partiallySucceeded
+      - failed
+      - cancelRequested
+      cancelRequested:
+      - cancelled
+      - running
+      succeeded: []
+      partiallySucceeded: []
+      failed: []
+      cancelled: []
+  export:
+    initial: queued
+    terminal:
+    - failed
+    - deleted
+    transitions:
+      queued:
+      - running
+      - failed
+      running:
+      - ready
+      - failed
+      ready:
+      - expired
+      - deleted
+      failed: []
+      expired:
+      - deleted
+      deleted: []
+  providerConnection:
+    initial: notConfigured
+    terminal: []
+    transitions:
+      notConfigured:
+      - connecting
+      - disabled
+      connecting:
+      - connected
+      - reauthenticationRequired
+      - unavailable
+      - incompatible
+      - notConfigured
+      connected:
+      - degraded
+      - unavailable
+      - reauthenticationRequired
+      - incompatible
+      - notConfigured
+      - disabled
+      degraded:
+      - connected
+      - unavailable
+      - reauthenticationRequired
+      - incompatible
+      - notConfigured
+      - disabled
+      unavailable:
+      - connected
+      - degraded
+      - reauthenticationRequired
+      - incompatible
+      - notConfigured
+      - disabled
+      reauthenticationRequired:
+      - connecting
+      - notConfigured
+      - disabled
+      incompatible:
+      - connecting
+      - notConfigured
+      - disabled
+      disabled:
+      - notConfigured
+  schedule:
+    initial: active
+    terminal:
+    - completed
+    - cancelled
+    transitions:
+      active:
+      - paused
+      - completed
+      - cancelled
+      paused:
+      - active
+      - cancelled
+      completed: []
+      cancelled: []
+  scheduleOccurrence:
+    initial: queued
+    terminal:
+    - succeeded
+    - blocked
+    - failed
+    - cancelled
+    transitions:
+      queued:
+      - revalidating
+      - cancelled
+      revalidating:
+      - waitingWindow
+      - waitingApproval
+      - executing
+      - blocked
+      - failed
+      - cancelled
+      waitingWindow:
+      - queued
+      - cancelled
+      waitingApproval:
+      - queued
+      - blocked
+      - cancelled
+      executing:
+      - succeeded
+      - failed
+      - cancelled
+      succeeded: []
+      blocked: []
+      failed: []
+      cancelled: []
+  approval:
+    initial: pending
+    terminal:
+    - rejected
+    - expired
+    - invalidated
+    - cancelled
+    transitions:
+      pending:
+      - approved
+      - rejected
+      - expired
+      - invalidated
+      - cancelled
+      approved:
+      - invalidated
+      - expired
+      rejected: []
+      expired: []
+      invalidated: []
+      cancelled: []
+  operationalTask:
+    initial: open
+    terminal:
+    - completed
+    - dismissed
+    transitions:
+      open:
+      - inProgress
+      - completed
+      - dismissed
+      inProgress:
+      - open
+      - completed
+      - dismissed
+      completed: []
+      dismissed: []
+  notification:
+    initial: unread
+    terminal:
+    - archived
+    transitions:
+      unread:
+      - read
+      - archived
+      read:
+      - unread
+      - archived
+      archived: []
+  lifecycleRun:
+    initial: queued
+    terminal:
+    - succeeded
+    - partiallySucceeded
+    - failed
+    - cancelled
+    transitions:
+      queued:
+      - running
+      - cancelled
+      running:
+      - succeeded
+      - partiallySucceeded
+      - failed
+      - cancelRequested
+      cancelRequested:
+      - cancelled
+      - running
+      succeeded: []
+      partiallySucceeded: []
+      failed: []
+      cancelled: []

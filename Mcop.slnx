@@ -1,0 +1,22 @@
+<Solution>
+  <Folder Name="/apps/" />
+  <Folder Name="/apps/api/">
+    <Project Path="apps/api/Mcop.Api.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/Mcop.Application/Mcop.Application.csproj" />
+    <Project Path="src/Mcop.Contracts/Mcop.Contracts.csproj" />
+    <Project Path="src/Mcop.Domain/Mcop.Domain.csproj" />
+    <Project Path="src/Mcop.Infrastructure/Mcop.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/" />
+  <Folder Name="/tests/integration/">
+    <Project Path="tests/integration/Mcop.Integration.Tests/Mcop.Integration.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tests/provider-contract/">
+    <Project Path="tests/provider-contract/Mcop.ProviderContract.Tests/Mcop.ProviderContract.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tests/unit/">
+    <Project Path="tests/unit/Mcop.Domain.Tests/Mcop.Domain.Tests.csproj" />
+  </Folder>
+</Solution>

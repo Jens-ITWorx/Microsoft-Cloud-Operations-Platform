@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WorkerJob",
+  "type": "object",
+  "required": [
+    "contractVersion",
+    "jobId",
+    "tenant",
+    "provider",
+    "operationCode",
+    "parameters",
+    "correlationId"
+  ],
+  "properties": {
+    "contractVersion": {
+      "type": "string"
+    },
+    "jobId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "tenant": {
+      "type": "object",
+      "required": [
+        "id",
+        "externalTenantId"
+      ]
+    },
+    "provider": {
+      "type": "string"
+    },
+    "operationCode": {
+      "type": "string"
+    },
+    "operationVersion": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "parameters": {
+      "type": "object"
+    },
+    "authContextRef": {
+      "type": "string"
+    },
+    "timeoutSeconds": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3600
+    },
+    "idempotencyKey": {
+      "type": "string"
+    },
+    "correlationId": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false
+}

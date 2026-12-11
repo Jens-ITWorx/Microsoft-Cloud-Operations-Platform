@@ -1,0 +1,215 @@
+version: 1
+workflows:
+- code: WF-ONB-001
+  version: 1
+  name: Medewerker onboarden
+  risk: medium
+  steps:
+  - id: validate-input
+    type: validate
+  - id: duplicate-check
+    type: query
+    dependsOn:
+    - validate-input
+  - id: preflight
+    type: validate
+    dependsOn:
+    - duplicate-check
+  - id: confirm
+    type: manualCheckpoint
+    dependsOn:
+    - preflight
+  - id: create-user
+    type: action
+    action: ACT-USER-006
+    dependsOn:
+    - confirm
+  - id: wait-user
+    type: wait
+    dependsOn:
+    - create-user
+  - id: set-profile
+    type: action
+    action: ACT-USER-005
+    dependsOn:
+    - wait-user
+  - id: assign-licenses
+    type: action
+    action: ACT-LIC-001
+    dependsOn:
+    - set-profile
+  - id: add-groups
+    type: action
+    action: ACT-GROUP-001
+    dependsOn:
+    - assign-licenses
+  - id: wait-mailbox
+    type: wait
+    dependsOn:
+    - assign-licenses
+  - id: validate-final
+    type: validate
+    dependsOn:
+    - add-groups
+    - wait-mailbox
+  - id: report
+    type: export
+    dependsOn:
+    - validate-final
+- code: WF-OFF-001
+  version: 1
+  name: Medewerker offboarden
+  risk: high
+  steps:
+  - id: live-snapshot
+    type: query
+  - id: protected-check
+    type: validate
+    dependsOn:
+    - live-snapshot
+  - id: ownership-impact
+    type: query
+    dependsOn:
+    - protected-check
+  - id: confirm
+    type: manualCheckpoint
+    dependsOn:
+    - ownership-impact
+  - id: disable-user
+    type: action
+    action: ACT-USER-001
+    dependsOn:
+    - confirm
+  - id: revoke-sessions
+    type: action
+    action: ACT-USER-003
+    dependsOn:
+    - disable-user
+  - id: convert-mailbox
+    type: action
+    action: ACT-MBX-010
+    dependsOn:
+    - revoke-sessions
+  - id: configure-forwarding
+    type: action
+    action: ACT-MBX-011
+    dependsOn:
+    - revoke-sessions
+  - id: configure-auto-reply
+    type: action
+    action: ACT-MBX-012
+    dependsOn:
+    - revoke-sessions
+  - id: remove-groups
+    type: action
+    action: ACT-GROUP-002
+    dependsOn:
+    - revoke-sessions
+  - id: remove-licenses
+    type: action
+    action: ACT-LIC-002
+    dependsOn:
+    - convert-mailbox
+    - remove-groups
+  - id: validate-final
+    type: validate
+    dependsOn:
+    - remove-licenses
+    - configure-forwarding
+    - configure-auto-reply
+  - id: report
+    type: export
+    dependsOn:
+    - validate-final
+- code: WF-BULK-LIC-001
+  version: 1
+  name: Bulklicenties aanpassen
+  risk: high
+  steps:
+  - id: upload-validate
+    type: validate
+  - id: map-columns
+    type: input
+    dependsOn:
+    - upload-validate
+  - id: resolve-targets
+    type: query
+    dependsOn:
+    - map-columns
+  - id: validate-rows
+    type: validate
+    dependsOn:
+    - resolve-targets
+  - id: preview
+    type: manualCheckpoint
+    dependsOn:
+    - validate-rows
+  - id: canary
+    type: condition
+    dependsOn:
+    - preview
+  - id: execute-batches
+    type: action
+    action: ACT-LIC-001
+    dependsOn:
+    - canary
+  - id: wait-bulk-run
+    type: wait
+    dependsOn:
+    - execute-batches
+  - id: validate-results
+    type: validate
+    dependsOn:
+    - wait-bulk-run
+  - id: report
+    type: export
+    dependsOn:
+    - validate-results
+- code: WF-HEALTH-001
+  version: 1
+  name: Tenant health scan
+  risk: low
+  steps:
+  - id: capability-freshness
+    type: validate
+  - id: required-sync
+    type: query
+    dependsOn:
+    - capability-freshness
+  - id: evaluate-rules
+    type: query
+    dependsOn:
+    - required-sync
+  - id: reconcile-findings
+    type: action
+    dependsOn:
+    - evaluate-rules
+    action: ACT-FND-003
+  - id: summary
+    type: complete
+    dependsOn:
+    - reconcile-findings
+- code: WF-HEALTH-001
+  version: 2
+  name: Tenant health scan
+  risk: low
+  steps:
+  - id: capability-freshness
+    type: validate
+  - id: required-sync
+    type: query
+    dependsOn:
+    - capability-freshness
+  - id: evaluate-rules
+    type: query
+    dependsOn:
+    - required-sync
+  - id: reconcile-findings
+    type: action
+    dependsOn:
+    - evaluate-rules
+    action: ACT-FND-003
+  - id: summary
+    type: complete
+    dependsOn:
+    - reconcile-findings

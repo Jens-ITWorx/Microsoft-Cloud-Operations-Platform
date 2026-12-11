@@ -1,0 +1,8 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Mcop.Contracts\Mcop.Contracts.csproj" />
+    <ProjectReference Include="..\Mcop.Domain\Mcop.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

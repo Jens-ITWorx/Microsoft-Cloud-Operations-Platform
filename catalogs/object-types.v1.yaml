@@ -1,0 +1,447 @@
+version: 1
+objectTypes:
+- code: identity.user
+  providerSources:
+  - graph
+  searchFields:
+  - displayName
+  - userPrincipalName
+  - mail
+  - externalId
+  mvp: true
+- code: identity.group
+  providerSources:
+  - graph
+  searchFields:
+  - displayName
+  - mail
+  - externalId
+  mvp: true
+- code: licensing.sku
+  providerSources:
+  - graph
+  searchFields:
+  - displayName
+  - skuPartNumber
+  - skuId
+  mvp: true
+- code: exchange.mailbox
+  providerSources:
+  - exchange
+  searchFields:
+  - displayName
+  - primarySmtpAddress
+  - aliases
+  - externalId
+  mvp: true
+- code: azure.subscription
+  providerSources:
+  - azure
+  searchFields:
+  - displayName
+  - externalId
+  mvp: true
+- code: azure.resourceGroup
+  providerSources:
+  - azure
+  searchFields:
+  - displayName
+  - resourceId
+  mvp: true
+- code: azure.resource
+  providerSources:
+  - azure
+  searchFields:
+  - displayName
+  - resourceId
+  - type
+  - tags
+  mvp: true
+- code: azure.virtualMachine
+  providerSources:
+  - azure
+  searchFields:
+  - displayName
+  - resourceId
+  mvp: true
+- code: platform.finding
+  providerSources:
+  - platform
+  searchFields:
+  - title
+  - ruleCode
+  mvp: true
+- code: platform.workflowRun
+  providerSources:
+  - platform
+  searchFields:
+  - workflowCode
+  - targetName
+  mvp: true
+- code: identity.guest
+  providerSources:
+  - graph
+  searchFields:
+  - displayName
+  - userPrincipalName
+  - mail
+  - externalId
+  mvp: true
+- code: licensing.assignment
+  providerSources:
+  - graph
+  searchFields:
+  - externalId
+  mvp: true
+- code: platform.providerConnection
+  providerSources:
+  - platform
+  searchFields:
+  - providerCode
+  - tenantName
+  mvp: true
+- code: platform.actionRun
+  providerSources:
+  - platform
+  searchFields:
+  - actionCode
+  - targetName
+  - correlationId
+  mvp: true
+- code: platform.job
+  providerSources:
+  - platform
+  searchFields:
+  - jobType
+  - correlationId
+  mvp: true
+- code: platform.audit
+  providerSources:
+  - platform
+  searchFields:
+  - eventType
+  - correlationId
+  mvp: true
+- code: identity.directoryRole
+  providerSources:
+  - graph
+  searchFields:
+  - displayName
+  - externalId
+  mvp: false
+- code: identity.roleAssignment
+  providerSources:
+  - graph
+  searchFields:
+  - displayName
+  - principalId
+  - roleDefinitionId
+  mvp: false
+- code: identity.roleEligibility
+  providerSources:
+  - graph
+  searchFields:
+  - displayName
+  - principalId
+  - roleDefinitionId
+  mvp: false
+- code: identity.authenticationRegistration
+  providerSources:
+  - graph
+  searchFields:
+  - displayName
+  - userPrincipalName
+  mvp: false
+- code: identity.conditionalAccessPolicy
+  providerSources:
+  - graph
+  searchFields:
+  - displayName
+  - state
+  mvp: false
+- code: identity.accessReview
+  providerSources:
+  - graph
+  searchFields:
+  - displayName
+  - status
+  mvp: false
+- code: identity.application
+  providerSources:
+  - graph
+  searchFields:
+  - displayName
+  - appId
+  mvp: false
+- code: identity.servicePrincipal
+  providerSources:
+  - graph
+  searchFields:
+  - displayName
+  - appId
+  mvp: false
+- code: identity.delegatedConsentGrant
+  providerSources:
+  - graph
+  searchFields:
+  - displayName
+  - clientId
+  - resourceId
+  mvp: false
+- code: identity.applicationConsentGrant
+  providerSources:
+  - graph
+  searchFields:
+  - displayName
+  - clientId
+  - resourceId
+  - appRoleId
+  mvp: false
+- code: identity.applicationCredential
+  providerSources:
+  - graph
+  searchFields:
+  - displayName
+  - applicationId
+  - keyId
+  mvp: false
+- code: collaboration.team
+  providerSources:
+  - graph
+  searchFields:
+  - displayName
+  - groupId
+  - externalId
+  mvp: false
+- code: collaboration.teamPolicy
+  providerSources:
+  - graph
+  searchFields:
+  - displayName
+  - teamId
+  mvp: false
+- code: collaboration.channel
+  providerSources:
+  - graph
+  searchFields:
+  - displayName
+  - teamId
+  - channelId
+  mvp: false
+- code: collaboration.channelMembership
+  providerSources:
+  - graph
+  searchFields:
+  - displayName
+  - teamId
+  - channelId
+  - userId
+  mvp: false
+- code: collaboration.sharePointSite
+  providerSources:
+  - graph
+  searchFields:
+  - displayName
+  - siteUrl
+  - ownerPrincipalName
+  mvp: false
+- code: collaboration.oneDriveAccount
+  providerSources:
+  - graph
+  searchFields:
+  - displayName
+  - siteUrl
+  - ownerPrincipalName
+  mvp: false
+- code: exchange.acceptedDomain
+  providerSources:
+  - exchange
+  searchFields:
+  - displayName
+  - domainName
+  mvp: false
+- code: exchange.transportRule
+  providerSources:
+  - exchange
+  searchFields:
+  - displayName
+  - externalId
+  mvp: false
+- code: exchange.inboundConnector
+  providerSources:
+  - exchange
+  searchFields:
+  - displayName
+  - senderDomains
+  mvp: false
+- code: exchange.outboundConnector
+  providerSources:
+  - exchange
+  searchFields:
+  - displayName
+  - recipientDomains
+  mvp: false
+- code: exchange.dkimConfig
+  providerSources:
+  - exchange
+  searchFields:
+  - displayName
+  - domainName
+  mvp: false
+- code: exchange.emailAuthentication
+  providerSources:
+  - exchange
+  searchFields:
+  - displayName
+  - domainName
+  mvp: false
+- code: collaboration.dnsHealth
+  providerSources:
+  - exchange
+  searchFields:
+  - displayName
+  - domainName
+  mvp: false
+- code: collaboration.certificateHealth
+  providerSources:
+  - exchange
+  searchFields:
+  - displayName
+  - domainName
+  - endpoint
+  mvp: false
+- code: device.managed
+  providerSources:
+  - graph
+  searchFields:
+  - displayName
+  - deviceName
+  - serialNumber
+  - userPrincipalName
+  - azureAdDeviceId
+  mvp: false
+- code: device.directory
+  providerSources:
+  - graph
+  searchFields:
+  - displayName
+  - deviceId
+  - operatingSystem
+  mvp: false
+- code: device.autopilotIdentity
+  providerSources:
+  - graph
+  searchFields:
+  - displayName
+  - serialNumber
+  - groupTag
+  - managedDeviceId
+  mvp: false
+- code: device.compliancePolicy
+  providerSources:
+  - graph
+  searchFields:
+  - displayName
+  - description
+  mvp: false
+- code: device.configurationProfile
+  providerSources:
+  - graph
+  searchFields:
+  - displayName
+  - description
+  mvp: false
+- code: device.application
+  providerSources:
+  - graph
+  searchFields:
+  - displayName
+  - publisher
+  - publishingState
+  mvp: false
+- code: service.m365Health
+  providerSources:
+  - graph
+  searchFields:
+  - displayName
+  - service
+  - status
+  mvp: false
+- code: service.azureHealth
+  providerSources:
+  - azure
+  searchFields:
+  - displayName
+  - service
+  - region
+  - status
+  mvp: false
+- code: security.defenderIncident
+  providerSources:
+  - graph
+  searchFields:
+  - displayName
+  - externalId
+  - status
+  - severity
+  mvp: false
+- code: security.defenderAlert
+  providerSources:
+  - graph
+  searchFields:
+  - displayName
+  - externalId
+  - status
+  - severity
+  mvp: false
+- code: security.purviewCase
+  providerSources:
+  - graph
+  searchFields:
+  - displayName
+  - externalId
+  - status
+  mvp: false
+- code: security.purviewRetentionLabel
+  providerSources:
+  - graph
+  searchFields:
+  - displayName
+  - externalId
+  - behaviorDuringRetentionPeriod
+  mvp: false
+- code: security.sentinelIncident
+  providerSources:
+  - azure
+  searchFields:
+  - displayName
+  - externalId
+  - status
+  - severity
+  mvp: false
+- code: security.incident
+  providerSources:
+  - platform
+  searchFields:
+  - displayName
+  - code
+  - status
+  - severity
+  mvp: false
+- code: security.evidenceArtifact
+  providerSources:
+  - platform
+  searchFields:
+  - displayName
+  - source
+  - classification
+  - contentHash
+  mvp: false
+- code: security.containmentRun
+  providerSources:
+  - platform
+  searchFields:
+  - displayName
+  - status
+  - targetDisplayName
+  mvp: false

@@ -1,0 +1,141 @@
+name: mcop
+
+services:
+  mcop:
+    image: ${MCOP_APPLIANCE_IMAGE:?Set MCOP_APPLIANCE_IMAGE to an immutable tag or digest}
+    labels:
+      net.unraid.docker.webui: ${MCOP_UNRAID_WEBUI:-https://mcop.example.com}
+      net.unraid.docker.icon: ${MCOP_UNRAID_ICON:-https://mcop.example.com/icon.png}
+    environment:
+      POSTGRES_DB: mcop
+      POSTGRES_USER: mcop
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+      PGDATA: /var/lib/postgresql/18/docker
+      MCOP_PROFILE: ${MCOP_PROFILE:-live}
+      MCOP_ALLOW_MOCK_AUTH: "false"
+      MCOP_AUTO_BOOTSTRAP_MOCK: "false"
+      MCOP_ENABLE_DEMO: ${MCOP_ENABLE_DEMO:-true}
+      MCOP_DEMO_SCALE: ${MCOP_DEMO_SCALE:-4}
+      MCOP_REQUIRE_BOOTSTRAP_TOKEN: "true"
+      MCOP_POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+      MCOP_WORKER_SECRET_FILE: /run/secrets/worker_hmac
+      MCOP_DATA_PROTECTION_KEY_FILE: /run/secrets/data_encryption_key
+      MCOP_BOOTSTRAP_TOKEN_FILE: /run/secrets/bootstrap_token
+      MCOP_PLATFORM_OIDC_TENANT_ID: ${MCOP_PLATFORM_OIDC_TENANT_ID:-}
+      MCOP_PLATFORM_OIDC_CLIENT_ID: ${MCOP_PLATFORM_OIDC_CLIENT_ID:-}
+      MCOP_PLATFORM_OIDC_CLIENT_SECRET_FILE: ${MCOP_PLATFORM_OIDC_CLIENT_SECRET_FILE:-}
+      MCOP_PLATFORM_OIDC_INITIAL_OPERATOR_EMAIL: ${MCOP_PLATFORM_OIDC_INITIAL_OPERATOR_EMAIL:-}
+      MCOP_PLATFORM_OIDC_INITIAL_OPERATOR_DISPLAY_NAME: ${MCOP_PLATFORM_OIDC_INITIAL_OPERATOR_DISPLAY_NAME:-}
+      MCOP_GRAPH_PROVIDER_CLIENT_ID: ${MCOP_GRAPH_PROVIDER_CLIENT_ID:-}
+      MCOP_GRAPH_TENANT_ID: ${MCOP_GRAPH_TENANT_ID:-}
+      MCOP_GRAPH_REDIRECT_URI: ${MCOP_GRAPH_REDIRECT_URI:-}
+      MCOP_GRAPH_PROVIDER_CLIENT_SECRET_FILE: ${MCOP_GRAPH_PROVIDER_CLIENT_SECRET_FILE:-}
+      MCOP_EXCHANGE_PROVIDER_CLIENT_ID: ${MCOP_EXCHANGE_PROVIDER_CLIENT_ID:-}
+      MCOP_EXCHANGE_TENANT_ID: ${MCOP_EXCHANGE_TENANT_ID:-}
+      MCOP_EXCHANGE_REDIRECT_URI: ${MCOP_EXCHANGE_REDIRECT_URI:-}
+      MCOP_EXCHANGE_PROVIDER_CLIENT_SECRET_FILE: ${MCOP_EXCHANGE_PROVIDER_CLIENT_SECRET_FILE:-}
+      MCOP_EXCHANGE_EXECUTION_BOUNDARY: ${MCOP_EXCHANGE_EXECUTION_BOUNDARY:-}
+      MCOP_AZURE_PROVIDER_CLIENT_ID: ${MCOP_AZURE_PROVIDER_CLIENT_ID:-}
+      MCOP_AZURE_TENANT_ID: ${MCOP_AZURE_TENANT_ID:-}
+      MCOP_AZURE_REDIRECT_URI: ${MCOP_AZURE_REDIRECT_URI:-}
+      MCOP_AZURE_PROVIDER_CLIENT_SECRET_FILE: ${MCOP_AZURE_PROVIDER_CLIENT_SECRET_FILE:-}
+      MCOP_LIVE_WRITE_CONTROL_FILE: /run/mcop-owner-ingress/source/live-write-control.json
+      MCOP_LIVE_WRITE_CONTROL_REFRESH_SECONDS: ${MCOP_LIVE_WRITE_CONTROL_REFRESH_SECONDS:-1}
+      MCOP_PUBLIC_ORIGIN: ${MCOP_PUBLIC_ORIGIN:?Set the public HTTPS origin}
+      MCOP_ALLOWED_HOSTS: ${MCOP_ALLOWED_HOSTS:?Set exact public host names}
+      MCOP_TRUSTED_PROXY_IPS: ${MCOP_TRUSTED_PROXY_IPS:-127.0.0.1}
+      MCOP_WORKER_ID: ${MCOP_WORKER_ID:-worker-01}
+      MCOP_WORKER_IMAGE_DIGEST: ${MCOP_WORKER_IMAGE_DIGEST:?Set the appliance image digest}
+      MCOP_WORKER_HEARTBEAT_MAX_AGE_SECONDS: ${MCOP_WORKER_HEARTBEAT_MAX_AGE_SECONDS:-60}
+      MCOP_READINESS_REQUIRE_EXTERNAL_WORKER: "true"
+      MCOP_READINESS_REQUIRE_PERSISTENT_KEYRING: "true"
+      MCOP_READINESS_HOSTED_LOOP_STALE_SECONDS: ${MCOP_READINESS_HOSTED_LOOP_STALE_SECONDS:-180}
+      MCOP_READINESS_WORKER_STALE_SECONDS: ${MCOP_READINESS_WORKER_STALE_SECONDS:-60}
+      MCOP_READINESS_DEEP_PROBE_INTERVAL_SECONDS: ${MCOP_READINESS_DEEP_PROBE_INTERVAL_SECONDS:-300}
+      MCOP_API_GC_HEAP_HARD_LIMIT: ${MCOP_API_GC_HEAP_HARD_LIMIT:-0x80000000}
+      MCOP_WORKER_GC_HEAP_HARD_LIMIT: ${MCOP_WORKER_GC_HEAP_HARD_LIMIT:-0x40000000}
+      MCOP_POSTGRES_SHARED_BUFFERS: ${MCOP_POSTGRES_SHARED_BUFFERS:-256MB}
+      NODE_OPTIONS: ${NODE_OPTIONS:---max-old-space-size=768}
+      TZ: ${TZ:-Europe/Brussels}
+    secrets:
+      - source: postgres_password
+        target: postgres_password
+        mode: 0400
+      - source: worker_hmac
+        target: worker_hmac
+        mode: 0400
+      - source: data_encryption_key
+        target: data_encryption_key
+        mode: 0400
+      - source: bootstrap_token
+        target: bootstrap_token
+        mode: 0400
+      - source: platform_oidc_client_secret
+        target: platform_oidc_client_secret
+        mode: 0400
+      - source: graph_provider_client_secret
+        target: graph_provider_client_secret
+        mode: 0400
+      - source: exchange_provider_client_secret
+        target: exchange_provider_client_secret
+        mode: 0400
+      - source: azure_provider_client_secret
+        target: azure_provider_client_secret
+        mode: 0400
+    volumes:
+      - ${MCOP_APPDATA_PATH:-/srv/mcop}/postgres:/var/lib/postgresql
+      - ${MCOP_APPDATA_PATH:-/srv/mcop}/exports:/opt/mcop/api/data/exports
+      - ${MCOP_APPDATA_PATH:-/srv/mcop}/keys:/opt/mcop/api/data/keys
+      - type: bind
+        source: ${MCOP_SECRETS_PATH:-./secrets}
+        target: /run/mcop-owner-ingress/source
+        read_only: true
+        bind:
+          create_host_path: false
+    ports:
+      - "${MCOP_WEB_BIND_IP:-127.0.0.1}:${MCOP_WEB_PORT:-3000}:3000"
+    tmpfs:
+      - /tmp:size=96m,noexec,nosuid,nodev
+      - /run:size=32m,noexec,nosuid,nodev
+      - /opt/mcop/web/apps/web/.next/cache:size=64m,nosuid,nodev,uid=1000,gid=1000
+    init: true
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - KILL
+      - SETGID
+      - SETUID
+    mem_limit: ${MCOP_APPLIANCE_MEMORY_LIMIT:-6g}
+    cpus: ${MCOP_APPLIANCE_CPU_LIMIT:-4}
+    pids_limit: 768
+    shm_size: 256m
+    stop_grace_period: 60s
+    logging:
+      options:
+        max-size: 10m
+        max-file: "5"
+    restart: unless-stopped
+
+secrets:
+  postgres_password:
+    file: ${MCOP_SECRETS_PATH:-./secrets}/postgres-password
+  worker_hmac:
+    file: ${MCOP_SECRETS_PATH:-./secrets}/worker-hmac
+  data_encryption_key:
+    file: ${MCOP_SECRETS_PATH:-./secrets}/data-encryption-key
+  bootstrap_token:
+    file: ${MCOP_SECRETS_PATH:-./secrets}/bootstrap-token
+  platform_oidc_client_secret:
+    file: ${MCOP_SECRETS_PATH:-./secrets}/platform-oidc-client-secret
+  graph_provider_client_secret:
+    file: ${MCOP_SECRETS_PATH:-./secrets}/graph-provider-client-secret
+  exchange_provider_client_secret:
+    file: ${MCOP_SECRETS_PATH:-./secrets}/exchange-provider-client-secret
+  azure_provider_client_secret:
+    file: ${MCOP_SECRETS_PATH:-./secrets}/azure-provider-client-secret

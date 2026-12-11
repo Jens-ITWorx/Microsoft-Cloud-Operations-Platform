@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "productVersion": "2.0.0-rc.10",
+  "assemblyVersion": "2.0.0.0",
+  "nodeVersion": "24.14.0",
+  "pnpmVersion": "10.34.0",
+  "configuration": "Release"
+}

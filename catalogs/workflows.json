@@ -1,0 +1,314 @@
+[
+  {
+    "code": "WF-ONB-001",
+    "domain": "People",
+    "name": "Employee onboarding",
+    "phase": "MVP",
+    "risk": "medium",
+    "purpose": "Create and configure a new employee."
+  },
+  {
+    "code": "WF-OFF-001",
+    "domain": "People",
+    "name": "Employee offboarding",
+    "phase": "MVP",
+    "risk": "high",
+    "purpose": "Contain access, process mailbox/groups/licenses and report."
+  },
+  {
+    "code": "WF-BULK-LIC-001",
+    "domain": "Licensing",
+    "name": "Bulk license change",
+    "phase": "MVP",
+    "risk": "high",
+    "purpose": "Validated resumable CSV license operation."
+  },
+  {
+    "code": "WF-HEALTH-001",
+    "domain": "Governance",
+    "name": "Tenant health scan",
+    "phase": "MVP",
+    "risk": "low",
+    "purpose": "Refresh/evaluate MVP findings."
+  },
+  {
+    "code": "WF-PEOPLE-002",
+    "domain": "People",
+    "name": "Department or role change",
+    "phase": "Next",
+    "risk": "high",
+    "purpose": "Reconcile profile, manager, groups and licenses."
+  },
+  {
+    "code": "WF-PEOPLE-003",
+    "domain": "People",
+    "name": "Name/UPN change",
+    "phase": "Later",
+    "risk": "high",
+    "purpose": "Change identity/mail aliases with dependency validation."
+  },
+  {
+    "code": "WF-GUEST-001",
+    "domain": "Identity",
+    "name": "Guest onboarding",
+    "phase": "Later",
+    "risk": "medium",
+    "purpose": "Invite with sponsor, access package and expiry."
+  },
+  {
+    "code": "WF-GUEST-002",
+    "domain": "Identity",
+    "name": "Guest access review and cleanup",
+    "phase": "Later",
+    "risk": "high",
+    "purpose": "Review expired/inactive guests."
+  },
+  {
+    "code": "WF-SEC-001",
+    "domain": "Security",
+    "name": "Emergency account containment",
+    "phase": "Later",
+    "risk": "critical",
+    "purpose": "Capture evidence, disable, revoke and inspect mailbox/consents."
+  },
+  {
+    "code": "WF-SEC-002",
+    "domain": "Security",
+    "name": "Lost/stolen device response",
+    "phase": "Later",
+    "risk": "critical",
+    "purpose": "Contain account/device and evidence."
+  },
+  {
+    "code": "WF-SEC-003",
+    "domain": "Security",
+    "name": "Monthly identity security review",
+    "phase": "Later",
+    "risk": "low",
+    "purpose": "Roles, MFA, risky users, apps and exceptions."
+  },
+  {
+    "code": "WF-MBX-001",
+    "domain": "Exchange",
+    "name": "Create shared mailbox",
+    "phase": "Next",
+    "risk": "medium",
+    "purpose": "Create, alias, owners/delegates and validate."
+  },
+  {
+    "code": "WF-MBX-002",
+    "domain": "Exchange",
+    "name": "Mailbox ownership transfer",
+    "phase": "Later",
+    "risk": "high",
+    "purpose": "Transfer permissions and operational ownership."
+  },
+  {
+    "code": "WF-MAIL-001",
+    "domain": "Exchange",
+    "name": "External forwarding response",
+    "phase": "Next",
+    "risk": "high",
+    "purpose": "Collect evidence, disable, notify and validate."
+  },
+  {
+    "code": "WF-TEAM-001",
+    "domain": "Collaboration",
+    "name": "Create Team/site from template",
+    "phase": "Later",
+    "risk": "medium",
+    "purpose": "Provision collaboration unit with owners/governance."
+  },
+  {
+    "code": "WF-TEAM-002",
+    "domain": "Collaboration",
+    "name": "Inactive Team lifecycle review",
+    "phase": "Later",
+    "risk": "high",
+    "purpose": "Owner review, archive and retention."
+  },
+  {
+    "code": "WF-OD-001",
+    "domain": "Collaboration",
+    "name": "OneDrive offboarding transfer",
+    "phase": "Later",
+    "risk": "high",
+    "purpose": "Grant and track transfer access."
+  },
+  {
+    "code": "WF-DEVICE-001",
+    "domain": "Devices",
+    "name": "Corporate device retirement",
+    "phase": "Later",
+    "risk": "critical",
+    "purpose": "Validate owner/data, retire/wipe and report."
+  },
+  {
+    "code": "WF-DEVICE-002",
+    "domain": "Devices",
+    "name": "Non-compliant device remediation",
+    "phase": "Later",
+    "risk": "high",
+    "purpose": "Diagnose, notify, sync and escalate."
+  },
+  {
+    "code": "WF-APP-001",
+    "domain": "Applications",
+    "name": "Application onboarding",
+    "phase": "Later",
+    "risk": "high",
+    "purpose": "Owners, permissions, credentials, assignments and review."
+  },
+  {
+    "code": "WF-APP-002",
+    "domain": "Applications",
+    "name": "Secret/certificate rotation",
+    "phase": "Later",
+    "risk": "critical",
+    "purpose": "Dual credential rotation with dependency validation."
+  },
+  {
+    "code": "WF-APP-003",
+    "domain": "Applications",
+    "name": "Application retirement",
+    "phase": "Later",
+    "risk": "critical",
+    "purpose": "Usage/owner/access cleanup then disable/delete."
+  },
+  {
+    "code": "WF-CA-001",
+    "domain": "Identity Security",
+    "name": "Conditional Access rollout",
+    "phase": "Later",
+    "risk": "critical",
+    "purpose": "Report-only, canary, full and monitor."
+  },
+  {
+    "code": "WF-REVIEW-001",
+    "domain": "Governance",
+    "name": "Access review campaign",
+    "phase": "Later",
+    "risk": "high",
+    "purpose": "Reviewer decisions and controlled remediation."
+  },
+  {
+    "code": "WF-AZ-001",
+    "domain": "Azure",
+    "name": "Azure resource onboarding",
+    "phase": "Later",
+    "risk": "high",
+    "purpose": "Tags, ownership, RBAC, locks, monitoring and backup."
+  },
+  {
+    "code": "WF-AZ-002",
+    "domain": "Azure",
+    "name": "Azure resource retirement",
+    "phase": "Later",
+    "risk": "critical",
+    "purpose": "Dependency, backup, disable, delete eligibility and evidence."
+  },
+  {
+    "code": "WF-AZ-003",
+    "domain": "Azure",
+    "name": "Azure hygiene cleanup proposal",
+    "phase": "Later",
+    "risk": "high",
+    "purpose": "Review orphaned resources without auto-delete."
+  },
+  {
+    "code": "WF-FIN-001",
+    "domain": "FinOps",
+    "name": "Cost optimization review",
+    "phase": "Later",
+    "risk": "high",
+    "purpose": "Validate proposals, owners and controlled actions."
+  },
+  {
+    "code": "WF-DNS-001",
+    "domain": "Domains",
+    "name": "Domain onboarding",
+    "phase": "Later",
+    "risk": "critical",
+    "purpose": "Verify domain, publish records, validate mail/security."
+  },
+  {
+    "code": "WF-CERT-001",
+    "domain": "Credentials",
+    "name": "TLS certificate renewal",
+    "phase": "Later",
+    "risk": "critical",
+    "purpose": "Renew, deploy, validate chain/endpoint and retire old."
+  },
+  {
+    "code": "WF-INC-001",
+    "domain": "Incident",
+    "name": "Security incident response",
+    "phase": "Later",
+    "risk": "critical",
+    "purpose": "Triage, contain, recover, monitor and review."
+  },
+  {
+    "code": "WF-SVC-001",
+    "domain": "Service Health",
+    "name": "Provider outage response",
+    "phase": "Later",
+    "risk": "medium",
+    "purpose": "Correlate impact, communicate and monitor."
+  },
+  {
+    "code": "WF-CFG-001",
+    "domain": "Configuration",
+    "name": "Configuration change with recovery",
+    "phase": "Later",
+    "risk": "critical",
+    "purpose": "Snapshot, diff, approval, rollout, validate and recovery."
+  },
+  {
+    "code": "WF-CFG-002",
+    "domain": "Configuration",
+    "name": "Baseline drift review",
+    "phase": "Later",
+    "risk": "high",
+    "purpose": "Compare, explain and remediate approved drift."
+  },
+  {
+    "code": "WF-DR-001",
+    "domain": "Recovery",
+    "name": "Tenant lockout readiness test",
+    "phase": "Later",
+    "risk": "critical",
+    "purpose": "Validate break-glass and recovery documentation."
+  },
+  {
+    "code": "WF-DR-002",
+    "domain": "Recovery",
+    "name": "Platform restore test",
+    "phase": "Next",
+    "risk": "high",
+    "purpose": "Restore backup and verify integrity in isolated environment."
+  },
+  {
+    "code": "WF-OPS-001",
+    "domain": "Platform",
+    "name": "Provider module upgrade",
+    "phase": "Next",
+    "risk": "high",
+    "purpose": "Compatibility test, canary worker, rollout and rollback."
+  },
+  {
+    "code": "WF-MSP-001",
+    "domain": "Platform",
+    "name": "Tenant onboarding",
+    "phase": "Later",
+    "risk": "high",
+    "purpose": "Register tenant, delegated access, policies and worker zone."
+  },
+  {
+    "code": "WF-MIG-001",
+    "domain": "Migration",
+    "name": "Migration readiness assessment",
+    "phase": "Later",
+    "risk": "low",
+    "purpose": "Inventory, mappings, blockers and validation plan."
+  }
+]
