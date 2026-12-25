@@ -22,7 +22,7 @@ test("Devices verzamelt zes metadata-slices en voert alleen getypeerde eventual 
   await ensureChangeMode(page);
   await page.goto("/devices");
 
-  await expect(page.getByRole("heading", { name: "Apparaten, compliance en veilige acties" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Apparaten en compliance" })).toBeVisible();
   await expect(page.getByText("Microsoft Graph + Intune", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Alle collecties vernieuwen" }).click();
 

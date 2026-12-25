@@ -414,7 +414,7 @@ export function TenancyHybridFoundation() {
                 </Button>
               </BulkSelectionBar>
               {comparison.data ? (
-                <div className="overflow-x-auto">
+                <div className="overflow-x-auto" role="region" aria-label="Vergelijking van tenants" tabIndex={0}>
                   <table className="w-full min-w-[760px] text-left text-sm">
                     <thead className="border-b text-muted">
                       <tr>
@@ -512,7 +512,7 @@ export function TenancyHybridFoundation() {
                     <ul className="space-y-1 text-sm text-muted">
                       {data.hybridDirectory.diagnostics.map((diagnostic) => <li key={diagnostic}>• {diagnostic}</li>)}
                     </ul>
-                    <div className="overflow-x-auto">
+                    <div className="overflow-x-auto" role="region" aria-label="Hybrid AD-objecten" tabIndex={0}>
                       <table className="w-full min-w-[580px] text-left text-sm">
                         <thead className="border-b text-muted">
                           <tr>

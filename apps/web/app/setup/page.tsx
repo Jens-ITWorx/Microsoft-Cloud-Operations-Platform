@@ -137,7 +137,7 @@ export default function SetupPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="First-run" title="Configureer een veilige, hervatbare installatie" description="De browser bewaart geen tokens of setupgeheimen. Iedere stap wordt server-side vastgelegd en de installatie start altijd in read-onlymodus." />
+      <PageHeader eyebrow="First-run" title="Configureer een veilige, hervatbare installatie" description="MCOP bewaart je voortgang op de server. Na installatie start je in de modus Alleen-lezen." />
 
       <WorkflowProgress
         label="Voortgang eerste configuratie"
@@ -148,7 +148,7 @@ export default function SetupPage() {
           status: status.data?.completedSteps.includes(step.code)
             ? "succeeded"
             : currentStep === step.code
-              ? status.data?.state === "inventoryRunning" && step.code === "inventory" ? "running" : "running"
+              ? status.data?.state === "inventoryRunning" && step.code === "inventory" ? "running" : "waiting"
               : "pending",
         }))}
       />
@@ -298,12 +298,14 @@ export default function SetupPage() {
 
       {status.data?.state === "inventoryRunning" ? (
         <Card aria-live="polite">
-          <CardHeader icon={<Database aria-hidden="true" />} title="Initiële inventaris draait" description="U mag deze pagina sluiten of de stack herstarten; de runstate blijft persistent." />
+          <CardHeader icon={<Database aria-hidden="true" />} title="Initiële inventaris draait" description="Je kunt deze pagina sluiten. De server bewaart de voortgang." />
           <CardContent>
-            <div className="h-2 overflow-hidden rounded-full bg-surface-raised">
-              <div className="h-full w-2/3 animate-pulse rounded-full bg-brand motion-reduce:animate-none" />
-            </div>
-            <p className="mt-3 text-sm text-muted">Inventoryrun {status.data.initialSyncRunId ?? "wordt aangemaakt"}</p>
+            <p className="flex items-center gap-2 text-sm text-muted">
+              <span className="operations-map__signal" aria-hidden="true" />
+              {status.data.initialSyncRunId
+                ? <>Inventarisatie gestart <code className="break-all">{status.data.initialSyncRunId}</code></>
+                : "De server maakt de inventarisatie aan."}
+            </p>
           </CardContent>
         </Card>
       ) : null}

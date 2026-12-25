@@ -28,6 +28,35 @@ function shouldRetry(failureCount: number, error: unknown): boolean {
  */
 let unauthorizedHandler: () => void = () => {};
 
+// Only completed runs can change inventory and evidence. Do not start a
+// second polling loop or refresh access/session state on a status event.
+const trackedRuns = new Set([
+  "action-run", "identity-action-run", "device-action-run", "license-action-run",
+  "mailbox-action-run", "azure-action-run", "workflow-run", "bulk-license-run",
+  "health-scan", "sync-run", "hybrid-run",
+]);
+const finished = new Set([
+  "succeeded", "partiallySucceeded", "cancelled", "failed", "needsManualIntervention", "pendingExternal",
+]);
+const affectedViews = new Set([
+  "operations", "operations-platform", "audit", "audit-console", "audit-integrity",
+  "change-console", "object", "identity-object", "identity-list", "findings",
+  "azure-resource", "azure-resources", "mailbox", "mailboxes", "licenses", "search",
+  "devices", "providers", "workflows", "user-licenses",
+]);
+
+function followCompletedRuns(client: QueryClient) {
+  return client.getQueryCache().subscribe(event => {
+    if (event.type !== "updated" || event.action.type !== "success") return;
+    if (!trackedRuns.has(String(event.query.queryKey[0]))) return;
+    const run = event.query.state.data as { status?: string } | undefined;
+    if (!run?.status || !finished.has(run.status)) return;
+    void client.invalidateQueries({
+      predicate: query => affectedViews.has(String(query.queryKey[0])),
+    }, { cancelRefetch: false });
+  });
+}
+
 export function Providers({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -61,5 +90,6 @@ export function Providers({ children }: { children: React.ReactNode }) {
         },
       }),
   );
+  useEffect(() => followCompletedRuns(queryClient), [queryClient]);
   return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
 }

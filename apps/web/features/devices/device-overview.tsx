@@ -281,8 +281,8 @@ export function DeviceOverview() {
     <div className="space-y-8">
       <PageHeader
         eyebrow="Devices · Microsoft Intune"
-        title="Apparaten, compliance en veilige acties"
-        description="Managed devices, compliance, encryptie, Autopilot, configuraties en apps. Recovery keys, hardware hashes, product keys, packages en providertokens bestaan niet in dit browsercontract."
+        title="Apparaten en compliance"
+        description="Controleer apparaatstatus, versleuteling en configuratie per Intune-collectie."
         actions={<Button onClick={() => sync.mutate([])} loading={sync.isPending} disabled={isDemo}>
           <RefreshCw size={17} aria-hidden="true" /> Alle collecties vernieuwen
         </Button>}
@@ -292,7 +292,7 @@ export function DeviceOverview() {
         { label: "Geïnventariseerd", value: itemCount, detail: `${sections.length} allowlisted collecties`, icon: Laptop, tone: "brand" },
         { label: "Beschikbare collecties", value: `${sections.length - unavailableCount}/${sections.length || 0}`, detail: unavailableCount ? `${unavailableCount} providerbeperkt` : "Geen geblokkeerde collectie", icon: ShieldCheck, tone: unavailableCount ? "warning" : "success" },
         { label: "Actieve runs", value: activeRuns, detail: "Persistente collectoruitvoering", icon: Activity, tone: activeRuns ? "brand" : "neutral" },
-        { label: "Safe actions", value: snapshot.data?.safeActions.length ?? 0, detail: "Typed, preview- en capabilitygebonden", icon: ListRestart, tone: "warning" },
+        { label: "Beheeracties", value: snapshot.data?.safeActions.length ?? "—", detail: "Met controle vooraf", icon: ListRestart, tone: "neutral" },
       ]} />
 
       {error ? <ProblemPanel problem={error.problem} actionLabel="Opnieuw laden" onAction={() => void snapshot.refetch()} /> : null}

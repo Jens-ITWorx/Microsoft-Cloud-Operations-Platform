@@ -300,7 +300,16 @@ docker exec --user 10001:10001 \
   --env HOME=/tmp/mcop-worker \
   --env XDG_DATA_HOME=/tmp/mcop-worker/.local/share \
   "$container_id" pwsh -NoLogo -NoProfile -Command \
-  'Import-Module -Name ExchangeOnlineManagement -RequiredVersion 3.11.1 -ErrorAction Stop'
+  '$ErrorActionPreference = "Stop"
+   $module = Import-Module -Name ExchangeOnlineManagement -RequiredVersion 3.11.1 -PassThru
+   $path = Join-Path $module.ModuleBase "netCore"
+   $deps = Get-Content "$path/Microsoft.Exchange.Management.ExoPowershellGalleryModule.deps.json" -Raw | ConvertFrom-Json -AsHashtable
+   foreach ($name in "Microsoft.Bcl.Cryptography","System.Formats.Asn1","System.IO.Pipelines","System.Text.Encodings.Web","System.Text.Json") {
+     $file = [Diagnostics.FileVersionInfo]::GetVersionInfo("$path/$name.dll")
+     if ($file.ProductVersion.Split("+")[0] -ne "10.0.16" -or !$deps.libraries.Contains("$name/10.0.16")) {
+       throw "Unexpected Exchange dependency version for $name"
+     }
+   }'
 postgres_pid="$(docker exec "$container_id" head -n 1 /var/lib/postgresql/18/docker/postmaster.pid)"
 test "$(docker exec "$container_id" awk '/^Uid:/{print $2}' "/proc/${postgres_pid}/status")" = "999"
 
@@ -644,6 +653,8 @@ assert payload["page"]["count"] >= 480, payload
 
 bootstrap_token="$(tr -d '\r\n' < "$secrets/bootstrap-token")"
 fresh_bootstrap_response="$temporary_root/fresh-bootstrap.json"
+# Throwaway administrator for this verification run; meets the setup password policy.
+fresh_admin_password="Rv-$(openssl rand -hex 16)-Q7"
 curl --fail-with-body --silent --show-error \
   --request POST \
   --header "Content-Type: application/json" \
@@ -651,7 +662,7 @@ curl --fail-with-body --silent --show-error \
   --header "X-MCOP-Bootstrap-Token: $bootstrap_token" \
   --header "Host: $MCOP_VERIFY_PUBLIC_AUTHORITY" \
   --header "X-Forwarded-Proto: $MCOP_VERIFY_PUBLIC_SCHEME" \
-  --data '{"displayName":"Appliance Release Administrator","email":"release.admin@example.test","password":"Appliance-Release!2026","bootstrapToken":null}' \
+  --data '{"displayName":"Appliance Release Administrator","email":"release.admin@example.test","password":"'"$fresh_admin_password"'","bootstrapToken":null}' \
   "http://127.0.0.1:${web_port}/api/v1/setup/bootstrap-admin" > "$fresh_bootstrap_response"
 python3 -c '
 import json, sys

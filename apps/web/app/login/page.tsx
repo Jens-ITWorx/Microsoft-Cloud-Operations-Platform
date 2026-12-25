@@ -57,25 +57,24 @@ export default function LoginPage() {
     <div className="auth-stage">
       <section className="auth-story" aria-labelledby="login-story-title">
         <div className="flex items-center gap-3">
-          <span className="auth-logo-frame"><McopMark className="size-12 text-white" /></span>
+          <span className="auth-logo-frame"><McopMark className="size-12 text-ink" /></span>
           <div>
             <p className="text-2xl font-bold tracking-[0.09em]">MCOP</p>
             <p className="mt-0.5 text-[10px] font-bold uppercase tracking-[0.18em] text-muted">Microsoft Cloud Operations Platform</p>
           </div>
         </div>
 
-        <div className="mt-12 max-w-2xl lg:mt-20">
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand">Microsoft Cloud Operations Platform</p>
-          <h1 id="login-story-title" className="mt-5 text-4xl font-semibold leading-[1.08] tracking-[-0.045em] sm:text-5xl xl:text-6xl">
-            Beheer uw cloudomgeving met <span className="text-brand">precisie</span> en vertrouwen.
+        <div className="mt-8 max-w-2xl">
+          <h1 id="login-story-title" className="mt-5 text-4xl font-semibold leading-[1.08] tracking-[-0.045em] sm:text-4xl xl:text-5xl">
+            Cloudbeheer <span className="text-brand">met overzicht</span>
           </h1>
           <p className="mt-6 max-w-xl text-base leading-8 text-muted sm:text-lg">
-            Eén operationeel beeld voor identity, collaboration, devices en Azure — met zichtbare context, veilige acties en controleerbaar bewijs.
+            Onderzoek gebruikers, apparaten en Azure-resources. Controleer de impact van een wijziging en volg de uitvoering tot in de audit.
           </p>
           <CloudOperationsMap className="mt-8 max-w-xl" inverse />
         </div>
 
-        <ul className="mt-10 grid gap-3 sm:grid-cols-3 lg:mt-14 lg:max-w-2xl">
+        <ul className="mt-7 grid gap-3 sm:grid-cols-3 lg:mt-8 lg:max-w-2xl">
           {securityPoints.map(({ icon: Icon, title, text }) => (
             <li className="auth-proof" key={title}>
               <Icon className="text-brand" size={18} aria-hidden="true" />
@@ -97,7 +96,7 @@ export default function LoginPage() {
         <div className="px-6 pb-7 pt-8 sm:px-9 sm:pb-9 sm:pt-10">
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand">Beveiligde toegang</p>
           <h2 id="login-panel-title" className="mt-2 text-2xl font-semibold tracking-[-0.025em]">Meld veilig aan bij Cloud Operations</h2>
-          <p className="mt-2 text-sm leading-6 text-muted">Platformtoegang verleent nooit automatisch Microsoft-providerrechten of write-capabilities.</p>
+          <p className="mt-2 text-sm leading-6 text-muted">Voor toegang tot Microsoft-diensten maakt u na aanmelding afzonderlijk verbinding.</p>
 
           <div className="mt-6 space-y-4">
             {setupError instanceof ApiError ? <ProblemPanel problem={setupError.problem} /> : null}
@@ -122,7 +121,7 @@ export default function LoginPage() {
           ) : setupData ? (
             <div className="mt-7 rounded-card border bg-surface-raised/70 p-4 text-sm leading-6 text-muted">
               <strong className="block text-ink">Federatieve platformlogin is nog niet geconfigureerd</strong>
-              Gebruik lokale recovery voor bootstrap of herstel. Microsoft-providers worden afzonderlijk verbonden.
+              Gebruik lokaal herstel om het platform te configureren.
             </div>
           ) : null}
 
@@ -134,7 +133,7 @@ export default function LoginPage() {
                   <span className="grid size-9 shrink-0 place-items-center rounded-control bg-brand/12 text-brand"><FlaskConical size={18} aria-hidden="true" /></span>
                   <div>
                     <strong className="block text-sm text-ink">Demo-omgeving</strong>
-                    <p className="mt-0.5 text-xs leading-5 text-muted">Stap in een volledig gesimuleerde tenant met fictieve gebruikers, groepen, licenties, apparaten en Azure-resources. Alleen-lezen en volledig gescheiden van echte data.</p>
+                    <p className="mt-0.5 text-xs leading-5 text-muted">Bekijk gebruikers, licenties en resources in een fictieve tenant. De demo is alleen-lezen.</p>
                   </div>
                 </div>
                 <Button className="mt-4 h-12 w-full" loading={demoLogin.isPending} onClick={() => demoLogin.mutate()} type="button" variant="secondary">
@@ -167,15 +166,15 @@ export default function LoginPage() {
 
         <div className="flex items-start gap-3 border-t bg-success-soft/45 px-6 py-4 text-xs leading-5 text-muted sm:px-9">
           <ShieldCheck className="mt-0.5 shrink-0 text-success" size={17} aria-hidden="true" />
-          <p>Recovery en providerauthenticatie blijven afzonderlijke securityboundaries. MCOP bewaart geen wachtwoord in de browser.</p>
+          <p>Lokaal herstel geeft geen toegang tot Microsoft-diensten.</p>
         </div>
         <div className="flex items-center justify-between gap-5 border-t bg-surface-raised/70 px-6 py-4 sm:px-9">
           <div className="min-w-0">
-            <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-muted">Developed by</p>
+            <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-muted">Ontwikkeld door</p>
             <p className="mt-1 text-xs leading-5 text-muted">Belgische cloud engineering</p>
           </div>
           <span className="inline-flex shrink-0 rounded-control border border-border/60 bg-white px-3 py-2 shadow-sm">
-            <ItworxBrand className="w-36 sm:w-40" />
+            <ItworxBrand className="w-24 sm:w-32" />
           </span>
         </div>
       </section>

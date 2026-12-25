@@ -24,7 +24,7 @@ export function DataTableHead({ className, ...props }: ComponentPropsWithoutRef<
 }
 
 export function DataTableRow({ className, ...props }: ComponentPropsWithoutRef<"tr">) {
-  return <tr {...props} className={cn("border-b border-border/60 last:border-b-0 hover:bg-brand/[0.035]", className)} />;
+  return <tr {...props} className={cn("border-b border-border/60 last:border-b-0 hover:bg-brand/[0.04] focus-within:bg-brand/[0.05]", className)} />;
 }
 
 export function DataTableHeaderCell({ className, ...props }: ComponentPropsWithoutRef<"th">) {

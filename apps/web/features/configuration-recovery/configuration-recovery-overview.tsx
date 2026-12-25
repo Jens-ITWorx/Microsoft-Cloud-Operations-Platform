@@ -286,7 +286,7 @@ export function ConfigurationRecoveryOverview() {
             Configuration &amp; Recovery
           </p>
           <h1 className="mt-1 text-3xl font-semibold tracking-tight sm:text-4xl">
-            Versleutelde baselines, verklaarbare drift en gecontroleerd herstel
+            Configuratie en herstel
           </h1>
           <p className="mt-3 leading-7 text-muted">
             Snapshots blijven server-side versleuteld. Live Microsoft-restore is

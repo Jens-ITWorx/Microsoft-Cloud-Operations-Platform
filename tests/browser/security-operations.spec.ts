@@ -23,7 +23,7 @@ test("Security Operations houdt zeven providercollecties onafhankelijk en browse
   await page.goto("/security/operations");
 
   await expect(page.getByRole("heading", {
-    name: "Providerhealth, incidentregie en evidence-gebonden containment",
+    name: "Incidenten en beheersmaatregelen",
   })).toBeVisible();
   await page.getByRole("button", { name: "Beschikbare collecties vernieuwen" }).click();
 

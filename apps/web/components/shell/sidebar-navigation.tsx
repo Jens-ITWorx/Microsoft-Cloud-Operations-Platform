@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, CircleHelp, Settings2, X } from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen, Settings2, X, CloudCog, Building2, Shield } from "lucide-react";
 import Link from "next/link";
 import { ItworxBrand } from "@/components/brand/itworx-brand";
 import { McopMark } from "@/components/brand/mcop-mark";
@@ -10,34 +10,43 @@ export function SidebarNavigation({
   pathname,
   roles = [],
   mobile = false,
+  collapsed,
+  onToggle,
   onNavigate,
 }: {
   pathname: string;
   roles?: readonly string[];
   mobile?: boolean;
+  collapsed?: boolean;
+  onToggle?: () => void;
   onNavigate?: () => void;
 }) {
   const currentGroup = activeGroup(pathname);
   const navigation = navigationForRoles(roles);
+  const Toggle = collapsed ? PanelLeftOpen : PanelLeftClose;
   return (
-    <aside className={mobile ? "sidebar-frame flex h-full w-[min(88vw,320px)] flex-col bg-shell shadow-overlay" : "sidebar-frame fixed inset-y-0 left-0 z-30 hidden w-[84px] flex-col border-r border-border/70 bg-shell md:flex xl:w-[260px]"}>
-      <div className="flex h-16 items-center gap-3 border-b px-4 xl:px-5">
+    <aside className={mobile ? "sidebar-frame flex h-full w-[min(88vw,320px)] flex-col bg-shell shadow-overlay" : "desktop-sidebar sidebar-frame fixed inset-y-0 left-0 z-30 hidden w-[84px] flex-col border-r border-border/70 bg-shell md:flex xl:w-[260px]"}>
+      <div className="flex min-h-14 items-center gap-3 border-b px-3">
         <Link aria-label="MCOP Command Center" className="flex min-w-0 items-center gap-3" href="/" onClick={onNavigate}>
           <McopMark className="text-ink" />
           <span className={mobile ? "min-w-0" : "hidden min-w-0 xl:block"}>
             <span className="block truncate text-sm font-bold tracking-[0.08em]">MCOP</span>
-            <span className="sidebar-product-subtitle block whitespace-nowrap text-[8px] font-semibold uppercase tracking-[0.1em] text-muted">Cloud Operations Platform</span>
+            <span className="sidebar-product-subtitle block whitespace-nowrap text-[9px] tracking-wide text-muted">Cloud Operations</span>
           </span>
         </Link>
         {mobile ? (
           <button aria-label="Navigatie sluiten" className="ml-auto grid size-10 place-items-center rounded-control text-muted hover:bg-surface-raised hover:text-ink" onClick={onNavigate} type="button">
             <X size={20} aria-hidden="true" />
           </button>
-        ) : null}
+        ) : (
+          <button type="button" onClick={onToggle} aria-label={collapsed ? "Navigatie uitklappen" : "Navigatie inklappen"} className="sidebar-toggle ml-auto hidden size-8 shrink-0 place-items-center text-muted hover:text-brand">
+            <Toggle size={16} aria-hidden="true" />
+          </button>
+        )}
       </div>
 
-      <nav aria-label="Hoofdnavigatie" className="flex min-h-0 flex-1 flex-col px-2 xl:px-3">
-        <div className={mobile ? "shell-scrollbar min-h-0 flex-1 overflow-y-auto py-4" : "shell-scrollbar min-h-0 flex-1 overflow-visible py-4 xl:overflow-y-auto"}>
+      <nav aria-label="Hoofdnavigatie" className="flex shell-scrollbar min-h-0 flex-1 flex-col overflow-y-auto px-2">
+        <div className={mobile ? "shrink-0 py-4" : "shrink-0 py-3"}>
           <p className="mb-2 hidden px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-muted xl:block">Domeinen</p>
           <ul className="space-y-1">
           {navigation.primary.map((group) => {
@@ -47,7 +56,7 @@ export function SidebarNavigation({
               <li className="group/navitem relative" key={group.href}>
                 <Link
                   aria-current={active ? "page" : undefined}
-                  className="group relative flex min-h-11 items-center gap-3 rounded-control px-3 text-sm font-medium text-muted transition-colors hover:bg-surface-raised/70 hover:text-ink aria-[current=page]:bg-brand/10 aria-[current=page]:font-semibold aria-[current=page]:text-brand before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-brand before:opacity-0 aria-[current=page]:before:opacity-100"
+                  className="group relative flex min-h-10 items-center gap-2 rounded-control px-2 text-[13px] font-medium text-muted transition-colors hover:bg-surface-raised/70 hover:text-ink aria-[current=page]:bg-brand/10 aria-[current=page]:font-semibold aria-[current=page]:text-brand before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-brand before:opacity-0 aria-[current=page]:before:opacity-100"
                   aria-label={group.label}
                   href={group.href}
                   onClick={onNavigate}
@@ -56,14 +65,12 @@ export function SidebarNavigation({
                   <Icon className="shrink-0" size={19} aria-hidden="true" />
                   <span className={mobile ? "block" : "hidden xl:block"}>{group.label}</span>
                 </Link>
-                {group.items.length > 0 && (!mobile || active) ? (
-                  <ul className={mobile
-                    ? "ml-9 mt-1 space-y-0.5 border-l pl-3"
-                    : `absolute left-[70px] top-0 z-50 hidden min-w-56 space-y-0.5 rounded-card border border-border/70 bg-shell p-2 shadow-overlay group-hover/navitem:block group-focus-within/navitem:block xl:static xl:ml-6 xl:mt-1 xl:min-w-0 xl:rounded-none xl:border-0 xl:border-l xl:border-brand/30 xl:bg-transparent xl:p-0 xl:pl-3 xl:shadow-none ${active ? "xl:block" : "xl:hidden"}`}>
+                {group.items.length > 0 && active ? (
+                  <ul className="sub-links ml-4 mt-1 border-l pl-2">
                     {group.items.map((item) => (
                       <li key={item.href}>
                         <Link
-                          aria-current={isItemActive(pathname, item) ? "page" : undefined}
+                          aria-current={isItemActive(pathname, item) && !group.items.some(other => other.href.length > item.href.length && isItemActive(pathname, other)) ? "page" : undefined}
                           className="block rounded-control px-3 py-2 text-xs text-muted hover:bg-surface-raised hover:text-ink aria-[current=page]:font-semibold aria-[current=page]:text-brand"
                           href={item.href}
                           onClick={onNavigate}
@@ -83,7 +90,9 @@ export function SidebarNavigation({
         <div className="sidebar-platform-navigation shrink-0 border-t bg-shell py-3">
           <p className="mb-2 hidden px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-muted xl:block">Platform</p>
           <ul className="space-y-1">
-            {navigation.administration.map((item) => (
+            {navigation.administration.map((item) => {
+              const Icon = item.href.endsWith("/providers") ? CloudCog : item.href.endsWith("/tenants") ? Building2 : item.href.endsWith("/protected-objects") ? Shield : Settings2;
+              return (
               <li key={item.href}>
                 <Link
                   aria-current={isItemActive(pathname, item) ? "page" : undefined}
@@ -93,11 +102,11 @@ export function SidebarNavigation({
                   onClick={onNavigate}
                   title={item.label}
                 >
-                  <Settings2 className="shrink-0" size={18} aria-hidden="true" />
+                  <Icon className="shrink-0" size={18} aria-hidden="true" />
                   <span className={mobile ? "block" : "hidden xl:block"}>{item.label}</span>
                 </Link>
               </li>
-            ))}
+            );})}
           </ul>
           {navigation.administration.length === 0 ? (
             <p className={mobile ? "px-3 py-2 text-xs text-muted" : "hidden xl:block xl:px-3 xl:py-2 xl:text-xs xl:text-muted"}>
@@ -107,24 +116,10 @@ export function SidebarNavigation({
         </div>
       </nav>
 
-      <div className="sidebar-footer space-y-1 border-t p-2 xl:p-3">
-        <div className="sidebar-utility-links space-y-1">
-          <span aria-disabled="true" className="flex min-h-10 items-center gap-3 rounded-control px-3 text-sm text-muted opacity-65" title="Operatorhandleidingen zijn onderdeel van het releasepakket">
-            <BookOpen size={18} aria-hidden="true" /><span className={mobile ? "block" : "hidden xl:block"}>Documentatie</span>
-          </span>
-          <span aria-disabled="true" className="flex min-h-10 items-center gap-3 rounded-control px-3 text-sm text-muted opacity-65" title="Support wordt via de beheerder aangeboden">
-            <CircleHelp size={18} aria-hidden="true" /><span className={mobile ? "block" : "hidden xl:block"}>Support</span>
-          </span>
-        </div>
-        <div className={mobile ? "mt-3 border-t pt-3" : "mt-3 hidden border-t pt-3 xl:block"}>
-          <div className="sidebar-brand-card rounded-control border border-border/70 bg-surface-raised/55 p-3">
-            <p className="sidebar-brand-copy text-[8px] font-bold uppercase tracking-[0.18em] text-muted">Developed by</p>
-            <span className="sidebar-brand-logo mt-2 inline-flex w-full justify-center rounded-control bg-white px-3 py-2.5 shadow-sm">
-              <ItworxBrand className="w-32 max-w-full" />
-            </span>
-            <p className="sidebar-brand-copy mt-2 text-[10px] leading-4 text-muted">Cloud engineering by ITWorx.tech</p>
-          </div>
-        </div>
+      <div className="sidebar-footer flex justify-center border-t py-3">
+        <span className="rounded-control bg-white px-2 py-1">
+          <ItworxBrand className="w-24 max-w-full" />
+        </span>
       </div>
     </aside>
   );

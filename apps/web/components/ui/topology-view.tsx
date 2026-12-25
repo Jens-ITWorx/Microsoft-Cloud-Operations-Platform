@@ -11,12 +11,16 @@ export interface TopologyNode {
 
 export function TopologyView({ nodes, label = "Topologie", className }: { nodes: TopologyNode[]; label?: string; className?: string }) {
   return (
-    <section aria-label={label} className={cn("rounded-card border bg-surface p-4 shadow-card", className)}>
+    <section aria-label={label} className={cn("work-section px-4 py-3", className)}>
       <div className="mb-4 flex items-center gap-2"><Network size={17} className="text-brand" aria-hidden="true" /><h2 className="font-semibold">{label}</h2></div>
-      <div className="relative grid gap-3 sm:grid-cols-2 xl:grid-cols-3 before:absolute before:left-1/2 before:top-0 before:hidden before:h-full before:w-px before:bg-border xl:before:block">
-        {nodes.map((node) => <article key={node.id} className="relative rounded-control border bg-surface-raised p-3"><div className="flex items-start justify-between gap-3"><div><p className="text-sm font-semibold">{node.label}</p>{node.detail ? <p className="mt-1 font-mono text-[11px] text-muted">{node.detail}</p> : null}</div>{node.status}</div></article>)}
+      <div className="divide-y border-y">
+        {nodes.map(node => (
+          <details key={node.id} className="py-2">
+            <summary className="text-sm"><span className="ml-1 inline-flex max-w-full flex-wrap items-center gap-3">{node.label}{node.status}</span></summary>
+            <p className="mt-1 select-all break-all pl-5 font-mono text-xs text-muted">{node.detail ?? node.id}</p>
+          </details>
+        ))}
       </div>
     </section>
   );
 }
-

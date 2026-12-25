@@ -1,20 +1,16 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, Clock3, EyeOff, ListChecks, RefreshCw, ScanSearch, ShieldAlert, TriangleAlert } from "lucide-react";
+import { ArrowRight, CircleAlert, Diamond, Minus, RefreshCw, ScanSearch, Search, X } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { DemoReadOnlyNotice } from "@/components/feedback/demo-read-only-notice";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { ProblemPanel } from "@/components/feedback/problem-panel";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { DataTable, DataTableCell, DataTableContainer, DataTableHead, DataTableHeaderCell, DataTableRow } from "@/components/ui/data-table";
+import { InlineLoading } from "@/components/ui/loading-indicators";
 import { JobProgress } from "@/components/ui/operational-cards";
 import { PageHeader } from "@/components/ui/page-header";
-import { StatusBadge } from "@/components/ui/status-badge";
-import { SummaryStrip } from "@/components/ui/summary-strip";
 import { EmptyState } from "@/components/ui/system-states";
-import { DistributionBar, ProgressRing, SparkBars } from "@/components/ui/visual-metrics";
 import {
   ApiError,
   apiFetch,
@@ -25,27 +21,17 @@ import {
   type SessionContext,
   type WorkflowRun,
 } from "@/lib/api/client";
-import { InlineLoading } from "@/components/ui/loading-indicators";
+import { providerDisplayName, providerStatusLabel, providerStatusTone } from "@/lib/provider-health";
 
-const terminalStatuses = new Set(["succeeded", "failed", "partiallySucceeded", "cancelled"]);
-
-function findingTone(finding: Finding): "danger" | "attention" | "success" | "neutral" {
-  if (finding.status === "resolved") return "success";
-  if (finding.severity === "critical" || finding.severity === "high") return "danger";
-  if (finding.status === "unableToVerify" || finding.severity === "medium") return "attention";
-  return "neutral";
-}
-
-function providerTone(status: string): "success" | "attention" | "danger" | "neutral" {
-  if (status === "connected") return "success";
-  if (status === "degraded" || status === "connecting" || status === "reauthenticationRequired") return "attention";
-  if (status === "unavailable" || status === "incompatible") return "danger";
-  return "neutral";
-}
-
-function formatDate(value: string): string {
-  return new Intl.DateTimeFormat("nl-BE", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
-}
+const pageSize = 200;
+const terminalStatuses = new Set(["succeeded", "failed", "partiallySucceeded", "cancelled", "blocked", "expired", "stale", "needsManualIntervention"]);
+const severities: Record<string, string> = { critical: "Kritiek", high: "Hoog", medium: "Middel", low: "Laag" };
+const statuses: Record<string, string> = {
+  open: "Open", new: "Nieuw", assigned: "Toegewezen", inProgress: "In behandeling",
+  exception: "Uitzondering", unableToVerify: "Niet verifieerbaar", reopened: "Heropend", resolved: "Opgelost",
+};
+const micro = "text-[11px] font-medium uppercase tracking-[0.14em] text-muted";
+const formatter = new Intl.DateTimeFormat("nl-BE", { dateStyle: "medium", timeStyle: "short" });
 
 function healthDimension(finding: Finding): string {
   if (finding.ruleCode.startsWith("FND-IDENTITY-") || finding.ruleCode.startsWith("FND-GROUP-")) return "Identity";
@@ -55,34 +41,189 @@ function healthDimension(finding: Finding): string {
   return "Platform";
 }
 
+function useFindings(status: string, severity = "", enabled = true) {
+  const query = new URLSearchParams({ pageSize: String(pageSize) });
+  if (status) query.set("status", status);
+  if (severity) query.set("severity", severity);
+  return useQuery({
+    queryKey: ["findings", severity, status],
+    queryFn: ({ signal }) => apiFetch<FindingCollection>(`/api/v1/findings?${query}`, { signal }),
+    enabled,
+    refetchInterval: 30_000,
+  });
+}
+
+function FindingInspector({ item, overdue, onClose }: { item: Finding; overdue: boolean; onClose: () => void }) {
+  const dates = [
+    ["Eerst gezien", item.firstDetected],
+    ["Laatst gezien", item.lastDetected],
+    [overdue ? "Termijn verstreken" : "Uiterste datum", item.dueAt],
+  ];
+  return (
+    <aside id="finding-inspector" aria-label="Inspectie" className="relative min-w-0 scroll-mt-36 border-t border-l bg-surface-subtle px-4 pb-4 [overflow-wrap:anywhere] before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-linear-to-r before:from-brand before:to-transparent">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className={micro}><span className="mr-2 text-brand">02 /</span>Inspectie</h2>
+        <Button type="button" size="icon" variant="ghost" aria-label="Sluit inspectie" onClick={onClose}><X size={16} aria-hidden="true" /></Button>
+      </div>
+      <div aria-live="polite">
+        <h3 className="mb-2 text-xl leading-snug tracking-tight">{item.title}</h3>
+        <p className="text-xs text-muted">{statuses[item.status] ?? item.status} · {item.targetType} · {severities[item.severity] ?? item.severity}</p>
+        <p className={`${micro} mt-5 mb-1`}>Aanbevolen actie</p>
+        <p className="text-sm leading-6">{item.recommendation || "Bekijk de onderliggende feiten voordat je een actie kiest."}</p>
+        <dl className="mt-3 text-xs">
+          {dates.map(([label, date]) => (
+            <div className="flex flex-wrap justify-between gap-1 border-b py-2" key={label}>
+              <dt className={date === item.dueAt && overdue ? "text-danger" : "text-muted"}>{label}</dt>
+              <dd><time dateTime={date}>{formatter.format(new Date(date))}</time></dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+      <details className="mt-2 text-xs text-muted">
+        <summary className="cursor-pointer py-2 text-ink">Bron en regel</summary>
+        <p className="font-mono">{item.ruleCode} · v{item.ruleVersion}</p>
+        <p>{typeof item.evidence.source === "string" ? item.evidence.source : "Bron niet opgegeven"}</p>
+      </details>
+      <Link href={`/security/findings/${item.id}`} className="mt-3 inline-flex items-center gap-2 text-sm text-brand hover:underline">Bewijs en opvolging <ArrowRight size={15} aria-hidden="true" /></Link>
+    </aside>
+  );
+}
+
+function FindingWorkspace({ items, now }: { items: Finding[]; now: number | null }) {
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [closed, setClosed] = useState(false);
+  const workspace = useRef<HTMLDivElement>(null);
+  const selected = closed ? undefined : items.find((item) => item.id === selectedId) ?? items[0];
+  const overdue = (item: Finding) => item.status !== "resolved" && now !== null && Date.parse(item.dueAt) < now;
+
+  function closeInspector() {
+    workspace.current?.querySelector<HTMLButtonElement>('button[aria-expanded="true"]')?.focus();
+    setClosed(true);
+  }
+
+  function inspect(item: Finding) {
+    setSelectedId(item.id);
+    setClosed(false);
+    if (window.matchMedia("(max-width: 1023px)").matches) {
+      requestAnimationFrame(() => {
+        const panel = workspace.current?.querySelector("#finding-inspector");
+        panel?.querySelector("button")?.focus({ preventScroll: true });
+        panel?.scrollIntoView({ block: "start" });
+      });
+    }
+  }
+
+  return (
+    <div
+      ref={workspace}
+      className={`grid min-w-0 items-start gap-5 ${selected ? "lg:grid-cols-[minmax(0,1.8fr)_minmax(295px,1fr)]" : ""}`}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && selected) {
+          event.stopPropagation();
+          closeInspector();
+        }
+      }}
+    >
+      <div className="min-w-0">
+        <div className="max-h-[max(21rem,56vh)] overflow-auto overscroll-contain">
+          <table className="w-full table-fixed border-collapse text-left text-sm">
+            <caption className="sr-only">Bevindingen in de huidige selectie</caption>
+            <thead className={`sticky top-0 z-[1] bg-canvas ${micro}`}>
+              <tr className="border-b">
+                <th scope="col" className="py-3 text-left font-medium"><span className="mr-2 text-brand">01 /</span>Werkvoorraad</th>
+                <th scope="col" className="w-16 text-right font-medium">Ernst</th>
+                <th scope="col" className="w-11"><span className="sr-only">Details</span></th>
+              </tr>
+            </thead>
+            <tbody className="divide-y border-b">
+              {items.map((item) => {
+                const chosen = selected?.id === item.id;
+                const urgent = item.severity === "high" || item.severity === "critical";
+                const Mark = urgent ? CircleAlert : item.severity === "medium" ? Diamond : Minus;
+                const color = urgent && item.status !== "resolved" ? "text-danger" : "text-muted";
+                return (
+                  <tr key={item.id} className={`group relative hover:bg-surface-raised ${chosen ? "bg-linear-to-r from-brand/10 to-brand/[0.02] shadow-[inset_2px_0_var(--brand)]" : ""}`}>
+                    <th scope="row" className="text-left font-normal">
+                      <button
+                        type="button"
+                        aria-expanded={chosen}
+                        aria-controls={chosen ? "finding-inspector" : undefined}
+                        onClick={() => inspect(item)}
+                        className="flex w-full items-center gap-2 py-2.5 pr-1 pl-2 text-left text-sm! font-normal! tracking-normal normal-case [overflow-wrap:anywhere] after:absolute after:inset-0 sm:gap-3 sm:pl-3"
+                      >
+                        <Mark className={`shrink-0 ${color}`} size={14} aria-hidden="true" />
+                        <span>
+                          <span className="block leading-5">{item.title}</span>
+                          <span className="text-xs text-muted">
+                            {statuses[item.status] ?? item.status}
+                            {item.status === "unableToVerify" ? <span className="sr-only"> (unableToVerify)</span> : null}
+                            {overdue(item) ? <span className="text-danger"> · Te laat</span> : null}
+                            <span className="ml-2 hidden font-mono text-[11px] sm:inline">{item.ruleCode}</span>
+                          </span>
+                        </span>
+                      </button>
+                    </th>
+                    <td className={`text-right text-xs ${color}`}>{severities[item.severity] ?? item.severity}</td>
+                    <td>
+                      <Link className="relative flex size-11 items-center justify-center text-brand hover:bg-brand/10" aria-label={`Open ${item.title}`} href={`/security/findings/${item.id}`}>
+                        <ArrowRight size={16} aria-hidden="true" />
+                      </Link>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      {selected ? <FindingInspector key={selected.id} item={selected} overdue={overdue(selected)} onClose={closeInspector} /> : null}
+    </div>
+  );
+}
+
 export function FindingList() {
+  return <Suspense fallback={<InlineLoading label="Bevindingen laden…" />}><FindingView /></Suspense>;
+}
+
+function FindingView() {
   const queryClient = useQueryClient();
-  const [severity, setSeverity] = useState("");
-  const [status, setStatus] = useState("");
+  const searchParams = useSearchParams();
+  const severity = searchParams.get("severity") ?? "";
+  const status = searchParams.get("status") ?? "";
+  const [text, setText] = useState("");
   const [runId, setRunId] = useState<string | null>(null);
   const [currentTime, setCurrentTime] = useState<number | null>(null);
-  const query = new URLSearchParams({ pageSize: "200" });
-  if (severity) query.set("severity", severity);
-  if (status) query.set("status", status);
 
-  const findings = useQuery({
-    queryKey: ["findings", severity, status],
-    queryFn: () => apiFetch<FindingCollection>(`/api/v1/findings?${query.toString()}`),
-  });
+  function filter(nextSeverity: string, nextStatus: string) {
+    const params = new URLSearchParams(searchParams.toString());
+    if (nextStatus) params.set("status", nextStatus);
+    else params.delete("status");
+    if (nextSeverity) params.set("severity", nextSeverity);
+    else params.delete("severity");
+    window.history.replaceState(null, "", params.size ? `?${params}` : window.location.pathname);
+  }
+
+  const all = useFindings(status);
+  // ListAsync caps the response without a next cursor or unfiltered total.
+  // Ask the server for a narrower set when a lens could be missing entries.
+  const capped = all.data?.items.length === pageSize;
+  const serverLens = Boolean(capped && severity);
+  const filtered = useFindings(status, severity, serverLens);
+  const findings = serverLens ? filtered : all;
   const session = useQuery({
     queryKey: ["session"],
-    queryFn: () => apiFetch<SessionContext>("/api/v1/session"),
+    queryFn: ({ signal }) => apiFetch<SessionContext>("/api/v1/session", { signal }),
   });
   const providers = useQuery({
-    queryKey: ["providers", "governance"],
-    queryFn: () => apiFetch<ProviderHealth[]>("/api/v1/providers"),
+    queryKey: ["providers"],
+    queryFn: ({ signal }) => apiFetch<ProviderHealth[]>("/api/v1/providers", { signal }),
     refetchInterval: 30_000,
   });
   const run = useQuery({
     queryKey: ["health-scan", runId],
-    queryFn: () => apiFetch<WorkflowRun>(`/api/v1/workflow-runs/${runId}`),
+    queryFn: ({ signal }) => apiFetch<WorkflowRun>(`/api/v1/workflow-runs/${runId}`, { signal }),
     enabled: runId !== null,
-    refetchInterval: (current) => terminalStatuses.has(current.state.data?.status ?? "") ? false : 350,
+    refetchInterval: (query) => query.state.error || terminalStatuses.has(query.state.data?.status ?? "") ? false : 1_000,
   });
   const startScan = useMutation({
     mutationFn: (request: HealthScanRequest) => apiFetch<WorkflowRun>("/api/v1/health-scans", {
@@ -90,17 +231,20 @@ export function FindingList() {
       headers: { "Idempotency-Key": `health-ui-${crypto.randomUUID()}` },
       body: JSON.stringify(request),
     }),
-    onSuccess: (created) => setRunId(created.id),
+    onSuccess: (created) => {
+      queryClient.setQueryData(["health-scan", created.id], created);
+      setRunId(created.id);
+    },
   });
-
-  const currentRunStatus = run.data?.status;
-  const runFinished = currentRunStatus ? terminalStatuses.has(currentRunStatus) : false;
+  const runFinished = terminalStatuses.has(run.data?.status ?? "");
   const isDemo = session.data?.demo === true;
   useEffect(() => {
     if (runFinished) {
-      void queryClient.invalidateQueries({ queryKey: ["findings"] });
+      for (const key of ["findings", "finding", "operations", "workflow-runs", "audit"]) {
+        void queryClient.invalidateQueries({ queryKey: [key] });
+      }
     }
-  }, [queryClient, runFinished]);
+  }, [queryClient, runFinished, runId]);
   useEffect(() => {
     const refreshClock = () => setCurrentTime(Date.now());
     refreshClock();
@@ -108,150 +252,145 @@ export function FindingList() {
     return () => window.clearInterval(interval);
   }, []);
 
-  const items = findings.data?.items ?? [];
+  const term = text.trim().toLocaleLowerCase("nl-BE");
+  const matches = (findings.data?.items ?? []).filter((item) =>
+    !term || [item.title, item.ruleCode].some((value) => value.toLocaleLowerCase("nl-BE").includes(term))
+  );
+  const items = matches.filter((item) => !severity || item.severity === severity);
   const active = items.filter((item) => item.status !== "resolved");
-  const critical = active.filter((item) => item.severity === "critical").length;
-  const high = active.filter((item) => item.severity === "high").length;
   const unable = active.filter((item) => item.status === "unableToVerify").length;
-  const overdue = currentTime === null
-    ? 0
-    : active.filter((item) => new Date(item.dueAt).getTime() < currentTime).length;
-  const dimensions = ["Identity", "Licensing", "Exchange", "Azure", "Platform"].map((name) => {
-    const scoped = active.filter((item) => healthDimension(item) === name);
-    return {
-      name,
-      active: scoped.length,
-      unable: scoped.filter((item) => item.status === "unableToVerify").length,
-      critical: scoped.filter((item) => item.severity === "critical").length,
-    };
-  });
+  const overdue = currentTime === null ? null : active.filter((item) => Date.parse(item.dueAt) < currentTime).length;
+  const visibleProviders = providers.data?.filter((item) => !isDemo || item.provider === "mock");
+  const hasFilters = Boolean(term || status || severity);
   const error = [findings.error, providers.error, session.error, run.error, startScan.error]
     .find((value): value is ApiError => value instanceof ApiError);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-4">
       <PageHeader
-        eyebrow="Health, findings & governance"
-        title="Verklaarbare tenanthealth"
-        description={<>Versioned regels combineren feiten, bron, dekking en freshness. Ontbrekende permissions of oude data worden <span className="font-medium text-foreground">UnableToVerify</span>, nooit stilzwijgend gezond. De scan voert geen remediation of Microsoft-write uit.</>}
-        actions={<Button
-          onClick={() => startScan.mutate({
-            scope: ["identity", "groups", "licensing", "exchange", "azure", "platform"],
-            forceRefresh: false,
-          })}
-          loading={startScan.isPending || Boolean(runId && !runFinished)}
-          disabled={!session.data || isDemo}
-        >
-          <ScanSearch size={17} aria-hidden="true" /> Start healthscan
-        </Button>}
+        eyebrow="Security & Governance"
+        title="Bevindingen"
+        description={isDemo
+          ? "Demogegevens in alleen-lezen. Nieuwe scans zijn beschikbaar in je eigen tenant."
+          : "De scan voert geen remediation of Microsoft-write uit."}
+        actions={<>
+          <Button type="button" variant="ghost" size="icon" aria-label="Bevindingen vernieuwen" loading={findings.isFetching} onClick={() => void queryClient.invalidateQueries({ queryKey: ["findings"] })}>
+            <RefreshCw size={16} aria-hidden="true" />
+          </Button>
+          <Button
+            onClick={() => startScan.mutate({
+              scope: ["identity", "groups", "licensing", "exchange", "azure", "platform"],
+              forceRefresh: false,
+            })}
+            loading={startScan.isPending || Boolean(runId && !runFinished && !run.isError)}
+            disabled={!session.data || isDemo || run.isError}
+          >
+            <ScanSearch size={17} aria-hidden="true" /> Start healthscan
+          </Button>
+        </>}
       />
-
-      {isDemo ? <DemoReadOnlyNotice description="De demo bevat vooraf opgebouwde findings. Nieuwe scans en herstelacties zijn alleen in een eigen tenant beschikbaar." /> : null}
-
-      {error ? <ProblemPanel problem={error.problem} actionLabel="Opnieuw laden" onAction={() => void findings.refetch()} /> : null}
-      {runId ? (
-        <JobProgress label="Healthworkflow v2" status={currentRunStatus ?? "queued"} current={run.data?.steps.filter((step) => ["succeeded", "skipped"].includes(step.status)).length ?? 0} total={run.data?.steps.length ?? 0} detail={<Link className="font-medium text-brand hover:underline" href={`/operations/workflows/${runId}`}>Technisch rapport</Link>} />
+      {error ? <ProblemPanel problem={error.problem} actionLabel="Opnieuw laden" onAction={() => {
+        if (startScan.isError) startScan.reset();
+        if (session.isError) void session.refetch();
+        if (providers.isError) void providers.refetch();
+        if (run.isError) void run.refetch();
+        void findings.refetch();
+      }} /> : null}
+      {run.data ? (
+        <JobProgress
+          label="Healthscan"
+          status={run.data.status}
+          current={run.data.steps.filter((step) => ["succeeded", "skipped"].includes(step.status)).length}
+          total={run.data.steps.length}
+          detail={<Link className="text-brand hover:underline" href={`/operations/workflows/${run.data.id}`}>Technisch rapport</Link>}
+        />
       ) : null}
 
-      <SummaryStrip label="Healthsamenvatting" className="xl:grid-cols-5" items={[
-        { label: "Kritiek", value: critical, detail: "Zonder scoreverdunning", icon: ShieldAlert, tone: critical ? "danger" : "success" },
-        { label: "Hoog", value: high, detail: "Actieve high-severity findings", icon: TriangleAlert, tone: high ? "danger" : "success" },
-        { label: "Niet verifieerbaar", value: unable, detail: "Permission, freshness of coverage", icon: EyeOff, tone: unable ? "warning" : "success" },
-        { label: "SLA verlopen", value: overdue, detail: "Voorbij severity-SLA", icon: Clock3, tone: overdue ? "danger" : "success" },
-        { label: "Actief totaal", value: active.length, detail: "Open governancewerkvoorraad", icon: ListChecks, tone: "brand" },
-      ]} />
-
-      <Card>
-        <CardHeader title="Healthdimensies" description="Losse, uitlegbare domeintellingen; er is bewust geen totaalscore die critical findings kan verdunnen." />
-        <CardContent className="grid gap-6 xl:grid-cols-[minmax(220px,0.35fr)_minmax(0,1fr)]">
-          <ProgressRing label="Verifieerbare actieve findings" value={active.length > 0 ? ((active.length - unable) / active.length) * 100 : 100} tone={unable ? "warning" : "success"} size="lg" detail={`${unable} van ${active.length} actieve findings zijn UnableToVerify.`} />
-          <div className="space-y-5">
-            <DistributionBar
-              label="Severityverdeling"
-              segments={[
-                { label: "critical", value: critical, tone: "danger" },
-                { label: "high", value: high, tone: "danger" },
-                { label: "medium/low", value: active.filter((item) => item.severity === "medium" || item.severity === "low").length, tone: "warning" },
-                { label: "unable", value: unable, tone: "neutral" },
-              ]}
-            />
-            <SparkBars label="Actieve findings per domein" values={dimensions.map((dimension) => dimension.active)} tone={high || critical ? "warning" : "brand"} />
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-              {dimensions.map((dimension) => (
-                <div key={dimension.name} className="rounded-control border bg-surface-raised p-4">
-                  <p className="font-medium">{dimension.name}</p>
-                  <p className="mt-2 font-mono text-2xl font-semibold">{dimension.active}</p>
-                  <p className="mt-1 text-xs text-muted">{dimension.critical} critical · {dimension.unable} niet verifieerbaar</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader title="Providerdekking" description="Eén defecte provider schakelt de overige healthdomeinen niet uit." />
-        <CardContent className="flex flex-wrap gap-2">
-          {providers.isPending ? <InlineLoading label="Providerhealth laden…" /> : null}
-          {providers.data?.map((provider) => (
-            <StatusBadge key={provider.provider} tone={providerTone(provider.status)}>
-              {provider.provider} · {provider.status}
-            </StatusBadge>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b pb-2 lg:pb-0">
+        <div className="flex flex-wrap gap-x-4" role="group" aria-label="Ernst">
+          {Object.entries({ "": "Alle", ...severities }).map(([key, label]) => (
+            <button
+              type="button"
+              className="flex min-h-11 items-center gap-1.5 border-b-2 border-transparent text-sm text-muted hover:text-ink aria-pressed:border-brand aria-pressed:text-brand"
+              key={key}
+              aria-pressed={severity === key}
+              onClick={() => filter(key, status)}
+            >
+              {label}
+              {!capped && findings.data ? <span className="text-xs tabular-nums">{matches.filter((item) => !key || item.severity === key).length}</span> : null}
+            </button>
           ))}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <div className="flex flex-wrap items-end justify-between gap-3 border-b p-5">
-          <div>
-            <h2 className="font-semibold">Findingwerkvoorraad</h2>
-            <p className="mt-1 text-sm text-muted">Server-side gefilterd en tenantgescopet.</p>
-          </div>
-          <div className="flex flex-wrap items-end gap-2">
-            <label className="text-xs font-medium text-muted">Severity
-              <select value={severity} onChange={(event) => setSeverity(event.target.value)} className="mt-1 block h-9 rounded-control border bg-surface px-3 text-sm text-foreground">
-                <option value="">Alle</option><option value="critical">critical</option><option value="high">high</option><option value="medium">medium</option><option value="low">low</option>
-              </select>
-            </label>
-            <label className="text-xs font-medium text-muted">Status
-              <select value={status} onChange={(event) => setStatus(event.target.value)} className="mt-1 block h-9 rounded-control border bg-surface px-3 text-sm text-foreground">
-                <option value="">Alle</option><option value="new">new</option><option value="assigned">assigned</option><option value="inProgress">inProgress</option><option value="exception">exception</option><option value="unableToVerify">unableToVerify</option><option value="reopened">reopened</option><option value="resolved">resolved</option>
-              </select>
-            </label>
-            <Button variant="secondary" size="sm" loading={findings.isFetching} onClick={() => void findings.refetch()}>
-              <RefreshCw size={16} aria-hidden="true" /> Vernieuwen
-            </Button>
-          </div>
         </div>
-        <CardContent className="p-0">
-          {findings.isPending ? <InlineLoading className="p-5" label="Findings laden…" /> : null}
-          {!findings.isPending && items.length === 0 ? (
-            <EmptyState className="m-5" title="Geen findings in dit filter" description="Start een scan of verruim de filters. Geen resultaat is alleen gezond wanneer de scan volledig verifieerbaar was." />
-          ) : null}
-          {items.length > 0 ? (
-            <DataTableContainer className="rounded-none border-x-0 border-b-0 shadow-none">
-            <DataTable className="min-w-[1040px]">
-              <DataTableHead>
-                <DataTableRow><DataTableHeaderCell scope="col">Regel</DataTableHeaderCell><DataTableHeaderCell scope="col">Finding</DataTableHeaderCell><DataTableHeaderCell scope="col">Severity</DataTableHeaderCell><DataTableHeaderCell scope="col">Status</DataTableHeaderCell><DataTableHeaderCell scope="col">SLA</DataTableHeaderCell><DataTableHeaderCell scope="col">Laatst gezien</DataTableHeaderCell><DataTableHeaderCell scope="col"><span className="sr-only">Open</span></DataTableHeaderCell></DataTableRow>
-              </DataTableHead>
-              <tbody className="divide-y">
-                {items.map((finding) => (
-                  <DataTableRow key={finding.id}>
-                    <DataTableCell className="font-mono text-xs">{finding.ruleCode} · v{finding.ruleVersion}</DataTableCell>
-                    <DataTableHeaderCell className="font-medium normal-case tracking-normal" scope="row">{finding.title}<p className="mt-1 font-normal text-muted">{finding.targetType}</p></DataTableHeaderCell>
-                    <DataTableCell><StatusBadge tone={findingTone(finding)}>{finding.severity}</StatusBadge></DataTableCell>
-                    <DataTableCell><StatusBadge tone={finding.status === "resolved" ? "success" : finding.status === "unableToVerify" ? "attention" : "neutral"}>{finding.status}</StatusBadge></DataTableCell>
-                    <DataTableCell className="text-muted">{formatDate(finding.dueAt)}</DataTableCell>
-                    <DataTableCell className="text-muted">{formatDate(finding.lastDetected)}</DataTableCell>
-                    <DataTableCell><Link className="inline-flex items-center gap-1 font-medium text-brand hover:underline" href={`/security/findings/${finding.id}`}>Open <ArrowRight size={15} aria-hidden="true" /></Link></DataTableCell>
-                  </DataTableRow>
-                ))}
-              </tbody>
-            </DataTable>
-            </DataTableContainer>
-          ) : null}
-        </CardContent>
-      </Card>
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <label className="flex min-w-0 flex-1 items-center gap-2 text-muted">
+            <Search size={15} className="shrink-0" aria-hidden="true" />
+            <input
+              type="search"
+              className="h-10 w-48 min-w-0 bg-transparent text-sm text-ink"
+              aria-label="Doorzoek geladen titels en regelcodes"
+              placeholder="Zoek op titel of regelcode"
+              value={text}
+              onChange={(event) => setText(event.target.value)}
+            />
+          </label>
+          <select aria-label="Status" value={status} onChange={(event) => filter(severity, event.target.value)} className="h-9 max-w-full rounded-control border bg-surface px-2 text-sm text-ink">
+            <option value="">Alle statussen</option>
+            {Object.entries(statuses).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+          </select>
+        </div>
+      </div>
+      {findings.isPending ? <InlineLoading label="Bevindingen laden…" /> : null}
+      {findings.data ? (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+            <span role="status">{items.length} van {findings.data.items.length} geladen bevindingen · {active.length} actief{capped ? " · Maximaal 200 per serverfilter" : ""}</span>
+            {hasFilters ? <button type="button" className="text-brand hover:underline" onClick={() => { setText(""); filter("", ""); }}>Wis filters</button> : null}
+          </div>
+          {items.length > 0 ? <FindingWorkspace items={items} now={currentTime} /> : (
+            <EmptyState
+              compact
+              title={hasFilters ? "Geen bevindingen voor deze selectie" : "Geen bevindingen beschikbaar"}
+              description={hasFilters ? "Wis de filters of zoek op een andere titel of regelcode." : "Controleer de providerdekking en de laatste scan. Een lege lijst garandeert geen volledige controle."}
+            />
+          )}
+
+          <section aria-label="Healthsamenvatting" className="border-t pt-4 text-sm">
+            <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
+              <h2 className={micro}><span className="mr-2 text-brand">03 /</span>Healthdimensies</h2>
+              <p className="text-xs text-muted">Actieve selectie</p>
+              <p className={overdue ? "text-danger" : "text-muted"}>SLA verlopen <span className="ml-1 tabular-nums">{overdue ?? "—"}</span></p>
+              <p className={unable ? "text-warning" : "text-muted"}><span>UnableToVerify</span> <span className="ml-1 tabular-nums">{unable}</span></p>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs">
+              {["Identity", "Licensing", "Exchange", "Azure", "Platform"].map((name) => {
+                const scoped = active.filter((item) => healthDimension(item) === name);
+                const critical = scoped.filter((item) => item.severity === "critical").length;
+                const unknown = scoped.filter((item) => item.status === "unableToVerify").length;
+                return (
+                  <div key={name}>
+                    <span className="text-muted">{name}</span> {scoped.length}
+                    {critical > 0 ? <span className="text-danger"> · {critical} kritiek</span> : null}
+                    {unknown > 0 ? <span className="text-warning"> · {unknown} niet verifieerbaar</span> : null}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        </>
+      ) : null}
+      <section aria-label="Providerdekking" className="flex flex-wrap items-baseline gap-x-5 gap-y-2 border-t pt-4 text-xs text-muted">
+        <h2 className={micro}>Providerdekking</h2>
+        {providers.isPending ? <InlineLoading label="Providerstatus laden…" /> : null}
+        {visibleProviders?.length === 0 ? <span>Geen zichtbare providers</span> : null}
+        {visibleProviders?.map((provider) => {
+          const tone = providerStatusTone(provider.status);
+          return (
+            <span key={provider.provider}>
+              {providerDisplayName(provider.provider, isDemo)} · <span className={tone === "danger" || tone === "attention" ? "text-danger" : "text-ink"}>{providerStatusLabel(provider.status)}</span>
+            </span>
+          );
+        })}
+      </section>
     </div>
   );
 }

@@ -21,7 +21,7 @@ test("Azure Governance en FinOps verzamelt tien onafhankelijke read-first collec
   await ensureAzureConnected(page);
   await page.goto("/azure/governance");
 
-  await expect(page.getByRole("heading", { name: "Governancebewijs, kostenzicht en veilige voorstellen" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Governance en kosten" })).toBeVisible();
   await expect(page.getByText("Azure Resource Manager, Resource Graph en Cost Management", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Alle collecties vernieuwen" }).click();
 

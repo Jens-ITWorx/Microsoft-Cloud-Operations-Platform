@@ -45,10 +45,10 @@ export function AzureResourceList() {
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Azure · Resource Graph + ARM" title="Azure-resource-inventaris" description="Resource Graph levert brede discovery. VM-status en acties worden vóór iedere write via ARM live herlezen." actions={<Link className="rounded-control border bg-surface px-4 py-2 text-sm font-semibold hover:border-brand/40 hover:bg-surface-raised" href="/settings/providers">Azureprovider en synchronisatie beheren</Link>} />
+      <PageHeader eyebrow="Azure · Resource Graph + ARM" title="Azure-resource-inventaris" description="Voor een wijziging verifieert MCOP de VM-status opnieuw bij Azure." actions={<Link className="rounded-control border bg-surface px-4 py-2 text-sm font-semibold hover:border-brand/40 hover:bg-surface-raised" href="/settings/providers">Azureprovider en synchronisatie beheren</Link>} />
 
       <FilterBar result={queryString ? "Resource Graph-filters actief" : "Alle resources"}>
-          <form action={pathname} className="grid w-full gap-3 lg:grid-cols-[minmax(220px,1.3fr)_repeat(3,minmax(170px,1fr))_auto]">
+          <form action={pathname} className="grid w-full gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.3fr)_repeat(3,minmax(0,1fr))_auto]">
             <label>
               <span className="sr-only">Azure-resource zoeken</span>
               <input name="q" defaultValue={searchParams.get("q") ?? ""} className="h-10 w-full rounded-control border bg-surface px-3 text-sm" placeholder="Naam of resource-id" />
@@ -90,23 +90,24 @@ export function AzureResourceList() {
       {resources.data ? (
         <>
           {resources.data.diagnostics.map((diagnostic) => (
-            <div key={diagnostic} className="flex gap-2 rounded-card border border-warning bg-warning-soft p-4 text-sm text-warning">
+            <div key={diagnostic} className="flex items-start gap-2 text-xs text-muted">
               <ShieldAlert className="mt-0.5 shrink-0" size={17} aria-hidden="true" />{diagnostic}
             </div>
           ))}
           <SummaryStrip items={[
-            { label: "Resources", value: resources.data.page.count, detail: "Huidige Resource Graph-pagina", icon: Boxes, tone: "brand" },
-            { label: "Subscriptions", value: subscriptions.data?.length ?? 0, detail: "Expliciete Azure-context", icon: Cloud, tone: "neutral" },
-            { label: "Productie", value: resources.data.items.filter((item) => item.environment === "production").length, detail: "Beschermde omgevingscontext", icon: Server, tone: resources.data.items.some((item) => item.environment === "production") ? "warning" : "neutral" },
-            { label: "Resourcegroepen", value: new Set(resources.data.items.map((item) => `${item.subscriptionId}:${item.resourceGroup}`)).size, detail: resources.data.freshness.state, icon: Layers3, tone: resources.data.freshness.state === "recent" ? "success" : "warning" },
+            { label: "Resources", value: resources.data.items.length, detail: "Op deze pagina", icon: Boxes, tone: "brand" },
+            { label: "Subscriptions", value: subscriptions.data?.length ?? "—", detail: "Expliciete Azure-context", icon: Cloud, tone: "neutral" },
+            { label: "Productie", value: resources.data.items.filter((item) => item.environment === "production").length, detail: "Beschermde omgevingscontext", icon: Server, tone: "brand" },
+            { label: "Resourcegroepen", value: new Set(resources.data.items.map((item) => `${item.subscriptionId}:${item.resourceGroup}`)).size, detail: "Op deze pagina", icon: Layers3 },
           ]} />
+          <details className="border-b pb-2"><summary className="py-2 text-sm text-brand">Omgevingen en abonnementen</summary>
           <Card>
-            <CardHeader title="Resource Graph-beeld" description="Verdeling binnen de huidige server-side pagina; geen cross-subscription extrapolatie." />
+            <CardHeader title="Verdeling van resources" description="De verhoudingen gelden voor de getoonde pagina." />
             <CardContent className="grid gap-6 lg:grid-cols-[minmax(220px,0.4fr)_minmax(0,1fr)]">
               <ProgressRing
                 label="Productieaandeel"
-                value={resources.data.items.length > 0 ? (resources.data.items.filter((item) => item.environment === "production").length / resources.data.items.length) * 100 : 0}
-                tone={resources.data.items.some((item) => item.environment === "production") ? "warning" : "success"}
+                value={resources.data.items.length > 0 ? (resources.data.items.filter((item) => item.environment === "production").length / resources.data.items.length) * 100 : null}
+                tone="brand"
                 size="lg"
                 detail={`${resources.data.items.filter((item) => item.environment === "production").length}/${resources.data.items.length} resources in deze pagina zijn als productie geclassificeerd.`}
               />
@@ -114,7 +115,7 @@ export function AzureResourceList() {
                 <DistributionBar
                   label="Omgevingsverdeling"
                   segments={[
-                    { label: "productie", value: resources.data.items.filter((item) => item.environment === "production").length, tone: "warning" },
+                    { label: "productie", value: resources.data.items.filter((item) => item.environment === "production").length, tone: "brand" },
                     { label: "niet-productie", value: resources.data.items.filter((item) => item.environment === "nonProduction").length, tone: "success" },
                     { label: "onbekend", value: resources.data.items.filter((item) => item.environment === "unknown").length, tone: "neutral" },
                   ]}
@@ -130,9 +131,10 @@ export function AzureResourceList() {
             </CardContent>
           </Card>
           {subscriptions.data?.length ? <TopologyView label="Abonnementshiërarchie" nodes={subscriptions.data.map((subscription) => ({ id: subscription.id, label: subscription.displayName, detail: subscription.subscriptionId, status: <StatusBadge tone={subscription.state === "Enabled" ? "success" : "attention"}>{subscription.state}</StatusBadge> }))} /> : null}
+          </details>
           <Card>
             <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4">
-              <div className="flex items-center gap-2"><Boxes size={18} aria-hidden="true" /><h2 className="font-semibold">{resources.data.page.count} resultaten op deze pagina</h2></div>
+              <div className="flex items-center gap-2"><Boxes size={18} aria-hidden="true" /><h2 className="font-semibold">{resources.data.items.length} resultaten op deze pagina</h2></div>
               <div className="flex gap-2">
                 <StatusBadge tone={resources.data.readCapability?.availability === "available" ? "success" : "attention"}>
                   {resources.data.readCapability?.availability ?? "unavailable"}
@@ -146,14 +148,14 @@ export function AzureResourceList() {
               <CardContent><p className="text-sm text-muted">Geen resources voor deze server-side filters.</p></CardContent>
             ) : (
               <DataTableContainer className="rounded-none border-x-0 shadow-none">
-                <DataTable className="min-w-[1020px] table-fixed">
+                <DataTable className="min-w-[960px] table-fixed">
                   <colgroup>
                     <col className="w-[21%]" />
-                    <col className="w-[17%]" />
+                    <col className="w-[16%]" />
                     <col className="w-[16%]" />
                     <col className="w-[13%]" />
                     <col className="w-[11%]" />
-                    <col className="w-[13%]" />
+                    <col className="w-[14%]" />
                     <col className="w-[9%]" />
                   </colgroup>
                   <DataTableHead className="z-[3]">
@@ -168,7 +170,7 @@ export function AzureResourceList() {
                         <DataTableCell><StatusBadge tone={environmentTone(resource.environment)}>{environmentLabel(resource.environment)}</StatusBadge></DataTableCell>
                         <DataTableCell><p>{resource.powerState === "notApplicable" ? resource.provisioningState : resource.powerState}</p><p className="mt-1 text-xs text-muted">{resource.location}</p></DataTableCell>
                         <DataTableCell><span className="block">{resource.freshness.state}</span><span className="text-xs text-muted">{formatDate(resource.freshness.collectedAt)}</span></DataTableCell>
-                        <DataTableCell className="sticky right-0 z-[2] bg-surface text-right shadow-[-10px_0_16px_-16px_var(--ink)] transition-colors group-hover/resource:bg-surface-raised"><Link aria-label={`Open ${resource.displayName}`} className="inline-flex min-h-8 items-center gap-1 rounded-control px-2 font-semibold text-brand hover:bg-brand/10" href={`/azure/${resource.id}?returnTo=${encodeURIComponent(returnTo)}`}>Open <ArrowRight className="shrink-0" size={15} aria-hidden="true" /></Link></DataTableCell>
+                        <DataTableCell className="sticky right-0 z-[2] bg-surface text-right shadow-[-10px_0_16px_-16px_var(--ink)] transition-colors group-hover/resource:bg-surface-raised"><Link aria-label={`Open ${resource.displayName}`} className="inline-flex min-h-8 items-center gap-1 whitespace-nowrap rounded-control px-0 font-semibold text-brand hover:bg-brand/10" href={`/azure/${resource.id}?returnTo=${encodeURIComponent(returnTo)}`}>Open <ArrowRight className="shrink-0" size={15} aria-hidden="true" /></Link></DataTableCell>
                       </DataTableRow>
                     ))}
                   </tbody>
@@ -220,8 +222,8 @@ function AzureResourceIdentifier({ value }: { value: string }) {
   );
 }
 
-function environmentTone(environment: string): "danger" | "success" | "attention" {
-  return environment === "production" ? "danger" : environment === "nonProduction" ? "success" : "attention";
+function environmentTone(environment: string): "neutral" | "attention" {
+  return environment === "production" || environment === "nonProduction" ? "neutral" : "attention";
 }
 
 function environmentLabel(environment: string): string {

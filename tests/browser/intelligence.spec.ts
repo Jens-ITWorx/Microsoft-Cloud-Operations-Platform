@@ -17,7 +17,7 @@ test("Intelligence vereist planreview en toont grounded niet-uitvoerende resulta
   await page.goto("/intelligence");
 
   await expect(page.getByRole("heading", {
-    name: "Zoek, diagnosticeer en rapporteer met zichtbare evidence",
+    name: "Diagnose en rapportage",
   })).toBeVisible();
   await expect(page.getByText("extern model: uit", { exact: true })).toBeVisible();
   await expect(page.getByText("intelligence.search.read", { exact: true })).toBeVisible();

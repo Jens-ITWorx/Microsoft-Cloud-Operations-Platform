@@ -146,21 +146,21 @@ export function WorkflowWizard({ kind }: WorkflowWizardProps) {
       <Link href="/operations/workflows" className="inline-flex items-center gap-2 text-sm font-medium text-brand hover:underline">
         <ArrowLeft size={16} aria-hidden="true" />Terug naar workflows
       </Link>
-      <PageHeader eyebrow={`${workflowCode} · immutable v1`} title={onboarding ? "Gebruiker onboarden" : "Gebruiker offboarden"} description="De backend voert live preflight, capabilities, providerhealth, protection en modechecks uit. Dit scherm is geen securityboundary." />
+      <PageHeader eyebrow={`${workflowCode} · immutable v1`} title={onboarding ? "Gebruiker onboarden" : "Gebruiker offboarden"} description="Controleer de gekozen gebruiker en de gevolgen van iedere stap vóór je bevestigt." />
 
       {isDemo ? <DemoReadOnlyNotice description="Deze workflow blijft zichtbaar als producttour, maar alle invoer, previews en starts zijn uitgeschakeld. Meld aan in uw beheerde tenant om een echte gecontroleerde run te maken." /> : null}
 
       <WorkflowProgress steps={[
-        { id: "input", label: "Workflowinput", detail: "Doel, relaties en operationele reden", status: preview ? "succeeded" : "running" },
-        { id: "preview", label: "Live preflight", detail: "Capabilities, protection en providerhealth", status: preview ? preview.status === "ready" ? "succeeded" : "failed" : "pending" },
-        { id: "confirm", label: "Bevestiging", detail: "Bevroren fingerprint en typed confirmation", status: preview?.status === "ready" ? "running" : "pending" },
-        { id: "run", label: "Persistente run", detail: "Validatie, audit en herstelbare stappen", status: startMutation.isPending ? "running" : "pending" },
+        { id: "input", label: "Workflowinput", detail: "Doel, relaties en operationele reden", status: preview || previewMutation.isPending ? "succeeded" : isDemo ? "pending" : "waiting" },
+        { id: "preview", label: "Live preflight", detail: "Rechten, bescherming en verbindingen", status: previewMutation.isPending ? "running" : previewMutation.isError ? "failed" : preview ? preview.status === "ready" ? "succeeded" : "failed" : "pending" },
+        { id: "confirm", label: "Bevestiging", detail: "Controleer de impact en bevestig", status: startMutation.isPending ? "succeeded" : preview?.status === "ready" ? "waiting" : "pending" },
+        { id: "run", label: "Persistente run", detail: "Validatie, audit en herstelbare stappen", status: startMutation.isPending ? "running" : startMutation.isError ? "failed" : "pending" },
       ]} />
 
       {error ? <ProblemPanel problem={error.problem} /> : null}
       <form className="space-y-6" onSubmit={submitPreview}>
         <Card>
-          <CardHeader title="1. Workflowinput" description="Secrets, tokens, wachtwoorden en vrije mailboxberichtinhoud worden server-side geweigerd." />
+          <CardHeader title="Workflowinput" description="Secrets, tokens, wachtwoorden en vrije mailboxberichtinhoud worden server-side geweigerd." />
           <CardContent>
             <fieldset aria-describedby={isDemo ? "demo-workflow-readonly" : undefined} className="grid gap-4 disabled:opacity-70 md:grid-cols-2" disabled={isDemo}>
               {isDemo ? <span className="sr-only" id="demo-workflow-readonly">Workflowinput is uitgeschakeld in de gastdemo.</span> : null}
@@ -279,7 +279,7 @@ export function WorkflowWizard({ kind }: WorkflowWizardProps) {
         <Card>
           <CardHeader
             icon={preview.status === "ready" ? <CheckCircle2 aria-hidden="true" /> : <ShieldAlert aria-hidden="true" />}
-            title="2. Bevroren impact en stappen"
+            title="Impact en stappen"
             description={`Preview verloopt ${new Date(preview.expiresAt).toLocaleString("nl-BE")}.`}
           />
           <CardContent className="space-y-5">

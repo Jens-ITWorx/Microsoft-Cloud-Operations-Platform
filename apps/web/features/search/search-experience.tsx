@@ -48,7 +48,7 @@ export function SearchExperience({ initialQuery }: { initialQuery: string }) {
       <PageHeader
         eyebrow="Globaal zoeken · Actieve tenant"
         title="Zoeken in MCOP"
-        description="Vind toegankelijke gebruikers, groepen, mailboxen, Azure-resources, toestellen en governance-objecten. Type, domein, bron en freshness blijven zichtbaar."
+        description="Zoek in de inventaris van de actieve tenant."
       />
       <form onSubmit={submit} role="search" className="flex max-w-4xl gap-2">
         <label htmlFor="global-search" className="sr-only">Zoek in de actieve tenant</label>
@@ -60,7 +60,7 @@ export function SearchExperience({ initialQuery }: { initialQuery: string }) {
       </form>
       {results.error instanceof ApiError ? <ProblemPanel problem={results.error.problem} actionLabel="Opnieuw zoeken" onAction={() => void results.refetch()} /> : null}
       {!trimmed ? (
-        <Card><CardContent><p className="text-sm text-muted">Zoek op naam, e-mail, object-ID of resource. Alleen domeinen waarvoor uw actuele rol, tenantgrant en capability toegang geven worden getoond.</p></CardContent></Card>
+        <Card><CardContent><p className="text-sm text-muted">Je ziet alleen objecten waarvoor je toegang hebt.</p></CardContent></Card>
       ) : null}
       {results.isLoading ? <div aria-live="polite" className="rounded-card border bg-surface p-6 text-muted">Toegankelijke tenantinventory doorzoeken…</div> : null}
       {results.data ? (

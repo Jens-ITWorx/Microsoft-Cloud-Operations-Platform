@@ -33,7 +33,7 @@ function providerCard(page: Page, name: string) {
 
 test("Collaboration houdt providers onafhankelijk en verzamelt metadata zonder content of secrets", async ({ page }) => {
   await page.goto("/collaboration");
-  await expect(page.getByRole("heading", { name: "Samenwerking, berichten en domeingezondheid" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Samenwerking en domeinen" })).toBeVisible();
   await expect(page.getByText("Microsoft Graph", { exact: true })).toBeVisible();
   await expect(collection(page, "Teams")).toContainText("Beschikbaar");
 

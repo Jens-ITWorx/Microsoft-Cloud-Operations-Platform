@@ -47,15 +47,14 @@ export function IdentityList({ kind }: IdentityListProps) {
       <PageHeader
         eyebrow="People & Access · Identiteitsinventaris"
         title={title}
-        description="Server-side zoeken, filters en paging met zichtbare bron-, source-of-authority- en freshnesscontext."
         actions={<nav aria-label="Identiteitscollecties" className="flex rounded-control border bg-surface p-1 text-sm">
           <Link className={`rounded-control px-3 py-2 ${kind === "users" ? "bg-brand text-on-brand" : "hover:bg-surface-raised"}`} href="/people/users">Gebruikers</Link>
           <Link className={`rounded-control px-3 py-2 ${kind === "groups" ? "bg-brand text-on-brand" : "hover:bg-surface-raised"}`} href="/people/groups">Groepen</Link>
         </nav>}
       />
 
-      <FilterBar result={queryString ? "Server-side filters actief" : "Alle objecten"}>
-          <form action={pathname} className="grid w-full gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-[minmax(260px,1fr)_repeat(4,minmax(140px,auto))_auto]">
+      <FilterBar result={queryString ? "Filters actief" : "Alle objecten"}>
+          <form action={pathname} className="grid w-full gap-2 sm:grid-cols-2 xl:flex xl:items-center xl:[&>label]:min-w-0 xl:[&>label]:flex-1 xl:[&>label:first-child]:flex-[1.65]">
             <label className="relative sm:col-span-2 xl:col-span-1">
               <span className="sr-only">Zoeken</span>
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" size={17} aria-hidden="true" />
@@ -111,7 +110,7 @@ export function IdentityList({ kind }: IdentityListProps) {
             <StatusBadge system="freshness" tone={["live", "recent"].includes(results.data.freshness.state) ? "success" : "attention"}>{results.data.freshness.state}</StatusBadge>
           </div>
           {results.data.items.length === 0 ? (
-            <CardContent><p className="text-sm text-muted">Geen objecten voor deze server-side filters.</p></CardContent>
+            <CardContent><p className="text-sm text-muted">Geen resultaten. <Link className="text-brand underline" href={pathname}>Wis filters</Link></p></CardContent>
           ) : (
             <>
             <div className="divide-y md:hidden">
@@ -123,7 +122,7 @@ export function IdentityList({ kind }: IdentityListProps) {
             <DataTableContainer className="hidden rounded-none border-x-0 shadow-none md:block">
               <DataTable className="min-w-[840px]">
                 <DataTableHead>
-                  <DataTableRow><DataTableHeaderCell>Object</DataTableHeaderCell><DataTableHeaderCell>Status</DataTableHeaderCell><DataTableHeaderCell>Bron</DataTableHeaderCell><DataTableHeaderCell>Freshness</DataTableHeaderCell><DataTableHeaderCell><span className="sr-only">Openen</span></DataTableHeaderCell></DataTableRow>
+                  <DataTableRow><DataTableHeaderCell>Object</DataTableHeaderCell><DataTableHeaderCell>Status</DataTableHeaderCell><DataTableHeaderCell>Bron</DataTableHeaderCell><DataTableHeaderCell>Actualiteit</DataTableHeaderCell><DataTableHeaderCell><span className="sr-only">Openen</span></DataTableHeaderCell></DataTableRow>
                 </DataTableHead>
                 <tbody className="divide-y">
                   {results.data.items.map((item) => {
@@ -134,7 +133,7 @@ export function IdentityList({ kind }: IdentityListProps) {
                         <DataTableCell><StatusBadge system="health" tone={item.status === "active" ? "success" : item.status === "deleted" ? "danger" : "attention"}>{statusLabels[item.status] ?? item.status}</StatusBadge></DataTableCell>
                         <DataTableCell><StatusBadge system="source" tone="neutral">{sourceLabels[item.sourceOfAuthority ?? "unknown"] ?? item.sourceOfAuthority ?? "Onbekend"}</StatusBadge></DataTableCell>
                         <DataTableCell><span className="block">{freshnessLabels[item.freshness.state] ?? item.freshness.state}</span><span className="text-xs text-muted">{item.freshness.collectedAt ? new Date(item.freshness.collectedAt).toLocaleString("nl-BE") : "Onbekend"}</span></DataTableCell>
-                        <DataTableCell className="text-right"><Link aria-label={`Open ${item.displayName}`} className="inline-flex items-center gap-1 font-medium text-brand hover:underline" href={`${detailPath}?returnTo=${encodeURIComponent(returnTo)}`}>Open <ArrowRight size={15} aria-hidden="true" /></Link></DataTableCell>
+                        <DataTableCell className="text-right"><Link aria-label={`Open ${item.displayName}`} className="row-target inline-flex items-center gap-1 font-medium text-brand hover:underline" href={`${detailPath}?returnTo=${encodeURIComponent(returnTo)}`}>Open <ArrowRight size={15} aria-hidden="true" /></Link></DataTableCell>
                       </DataTableRow>
                     );
                   })}

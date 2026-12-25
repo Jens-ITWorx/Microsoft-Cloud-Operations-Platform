@@ -21,7 +21,7 @@ test("M9 operationele console combineert jobs, workers, syncs en workflows veili
   await expect(page.getByRole("heading", { name: "Workers" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Syncstatus" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Workflowhistory" })).toBeVisible();
-  await expect(page.getByText("healthy", { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("region", { name: "Platformstatus" }).getByText("Gezond", { exact: true })).toBeVisible();
 
   await page.getByLabel("Bron").selectOption("workflow");
   await expect(page.getByRole("heading", { name: "Jobs en runs" }).locator("xpath=ancestor::section[1]")).toContainText("workflow");

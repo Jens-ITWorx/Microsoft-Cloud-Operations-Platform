@@ -191,7 +191,7 @@ export function CollaborationOverview() {
     <div className="space-y-8">
       <PageHeader
         eyebrow="Collaboration & Messaging"
-        title="Samenwerking, berichten en domeingezondheid"
+        title="Samenwerking en domeinen"
         description="Alleen-lezen metadata over Teams, kanalen, SharePoint, OneDrive, Exchange-mailroutering en domeinbeveiliging. Chat-, bericht- en bestandsinhoud, ondertekeningssleutels en providertokens worden nooit naar de browser gestuurd."
         actions={<Button onClick={() => sync.mutate([])} loading={sync.isPending} disabled={isDemo}>
           <RefreshCw size={17} aria-hidden="true" /> Beschikbare providers vernieuwen

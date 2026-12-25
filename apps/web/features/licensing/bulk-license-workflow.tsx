@@ -98,10 +98,10 @@ export function BulkLicenseWorkflow() {
       </header>
 
       <WorkflowProgress label="Bulkstappen" steps={[
-        { id: "source", label: "Bron", detail: "CSV-limieten en bronhash", status: phase > 1 ? "succeeded" : "running" },
-        { id: "validate", label: "Validatie", detail: "Live target- en capabilitychecks", status: phase > 2 ? "succeeded" : phase === 2 ? "running" : "pending" },
-        { id: "confirm", label: "Bevestiging", detail: "Bevroren targetset en canary", status: phase > 3 ? "succeeded" : phase === 3 ? "running" : "pending" },
-        { id: "execute", label: "Uitvoering", detail: "Begrensde chunks en herstel", status: phase === 4 ? current?.status === "completed" ? "succeeded" : current?.status === "cancelled" ? "failed" : "running" : "pending" },
+        { id: "source", label: "Bron", detail: "CSV-limieten en bronhash", status: phase > 1 ? "succeeded" : importMutation.isPending ? "running" : "waiting" },
+        { id: "validate", label: "Validatie", detail: "Live target- en capabilitychecks", status: phase > 2 ? "succeeded" : phase === 2 ? previewMutation.isPending ? "running" : "waiting" : "pending" },
+        { id: "confirm", label: "Bevestiging", detail: "Bevroren targetset en canary", status: phase > 3 ? "succeeded" : phase === 3 ? executeMutation.isPending ? "running" : "waiting" : "pending" },
+        { id: "execute", label: "Uitvoering", detail: "Begrensde chunks en herstel", status: phase === 4 ? current?.status === "completed" ? "succeeded" : ["cancelled", "failed", "partiallySucceeded"].includes(current?.status ?? "") ? "failed" : ["paused", "awaitingResume"].includes(current?.status ?? "") ? "waiting" : "running" : "pending" },
       ]} />
 
       {error ? <ProblemPanel problem={error.problem} /> : null}

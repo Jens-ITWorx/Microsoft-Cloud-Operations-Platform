@@ -163,7 +163,7 @@ export function IntelligenceWorkbench() {
     <main className="mx-auto flex w-full max-w-[1500px] flex-col gap-6 px-4 py-6 sm:px-6">
       <PageHeader
         eyebrow="Intelligence · lokaal en grounded"
-        title="Zoek, diagnosticeer en rapporteer met zichtbare evidence"
+        title="Diagnose en rapportage"
         description="Natuurlijke taal wordt alleen vertaald naar een beoordeeld read-only plan. Elke uitkomst toont bronnen, freshness, onzekerheid en evidence gaps. Er wordt geen externe AI-provider aangeroepen en geen voorstel wordt automatisch uitgevoerd."
         actions={<Button
           aria-label="Intelligence-overzicht vernieuwen"

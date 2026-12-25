@@ -11,21 +11,18 @@ const administrationAreas = [
     icon: CloudCog,
     title: "Providers en mogelijkheden",
     description: "Verbindingen, health, permissions, actiemogelijkheden en persistente inventory-runs.",
-    details: ["Microsoft Graph, Exchange Online en Azure", "Onafhankelijke degraded mode", "Verklaarbare capabilityredenen"],
   },
   {
     href: "/settings/tenants",
     icon: Building2,
     title: "Tenants en hybrid",
     description: "Actieve tenantcontext, delegated scope, cloudboundary en hybrid source-of-authority.",
-    details: ["Server-side tenantisolatie", "Geaudite contextwissel", "Uitvoeringszones en bronbeheer"],
   },
   {
     href: "/settings/protected-objects",
     icon: ShieldCheck,
     title: "Beschermde objecten",
     description: "Expliciete guardrails voor accounts en objecten die nooit stilzwijgend gewijzigd mogen worden.",
-    details: ["Tenantgescopeerde bescherming", "Preview- en actionpipelinecheck", "Auditbare wijzigingsreden"],
   },
 ] as const;
 
@@ -33,31 +30,26 @@ export default function PlatformSettingsPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow="Platform Administration"
+        eyebrow="Instellingen"
         title="Platformbeheer en instellingen"
-        description="Beheer de werkelijk beschikbare control-planeconfiguratie. Iedere wijziging blijft tenantgebonden, server-side gevalideerd en auditwaardig."
+        description="Controleer verbindingen, toegang en bescherming voor de actieve tenant."
         metadata={<><StatusBadge tone="neutral">Read-only standaard</StatusBadge><span>Geen browseropslag van tokens of secrets</span></>}
       />
 
       <section aria-labelledby="settings-areas-title">
         <div className="mb-4 flex items-end justify-between gap-4">
-          <div><p className="text-xs font-bold uppercase tracking-[0.14em] text-brand">Beheergebieden</p><h2 id="settings-areas-title" className="mt-1 text-xl font-semibold">Control plane</h2></div>
-          <span className="hidden font-mono text-[10px] uppercase tracking-[0.12em] text-muted sm:block">3 beveiligde domeinen</span>
+          <div><p className="text-xs font-bold uppercase tracking-[0.14em] text-brand">Beheergebieden</p><h2 id="settings-areas-title" className="mt-1 text-xl font-semibold">Platforminstellingen</h2></div>
+          <span className="hidden font-mono text-[10px] uppercase tracking-[0.12em] text-muted sm:block">{administrationAreas.length} beheergebieden</span>
         </div>
-        <div className="grid gap-4 xl:grid-cols-3">
-          {administrationAreas.map(({ href, icon: Icon, title, description, details }) => (
-            <Link className="group rounded-card border bg-surface shadow-card transition hover:-translate-y-0.5 hover:border-brand/45 hover:shadow-overlay focus-visible:outline-offset-4" href={href} key={href}>
-              <div className="h-1 rounded-t-card bg-gradient-to-r from-governance via-brand to-transparent" aria-hidden="true" />
-              <div className="p-5">
-                <div className="flex items-start gap-4">
-                  <span className="grid size-11 shrink-0 place-items-center rounded-control border bg-surface-raised text-brand"><Icon size={21} aria-hidden="true" /></span>
-                  <div><h3 className="font-semibold tracking-tight group-hover:text-brand">{title}</h3><p className="mt-2 text-sm leading-6 text-muted">{description}</p></div>
-                </div>
-                <ul className="mt-5 space-y-2 border-t pt-4 text-xs text-muted">
-                  {details.map((detail) => <li className="flex items-center gap-2" key={detail}><span className="size-1.5 rounded-full bg-brand" aria-hidden="true" />{detail}</li>)}
-                </ul>
-                <span className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-brand">Open beheergebied <ArrowRight className="transition-transform group-hover:translate-x-1" size={15} aria-hidden="true" /></span>
+        <div className="divide-y border-y">
+          {administrationAreas.map(({ href, icon: Icon, title, description }) => (
+            <Link className="group flex flex-wrap items-center justify-between gap-3 px-3 py-4 hover:bg-surface-raised" href={href} key={href}>
+              <Icon size={18} aria-hidden="true" className="text-muted" />
+              <div className="min-w-0 flex-1">
+                <h3 className="font-medium group-hover:text-brand">{title}</h3>
+                <p className="mt-1 text-sm text-muted">{description}</p>
               </div>
+              <ArrowRight className="text-brand" size={16} aria-hidden="true" />
             </Link>
           ))}
         </div>
@@ -65,7 +57,7 @@ export default function PlatformSettingsPage() {
 
       <div className="grid gap-5 lg:grid-cols-[1.15fr_0.85fr]">
         <Card>
-          <CardHeader icon={<LockKeyhole aria-hidden="true" />} title="Securityboundaries" description="De beheerinterface is nooit de securityboundary." />
+          <CardHeader icon={<LockKeyhole aria-hidden="true" />} title="Toegangscontrole" description="De server controleert rechten bij elke actie." />
           <CardContent className="grid gap-4 sm:grid-cols-2">
             {[
               ["Platformauthenticatie", "Bepaalt wie MCOP mag gebruiken en met welke platformrol."],

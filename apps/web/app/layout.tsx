@@ -11,10 +11,13 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const storedTheme = (await cookies()).get("mcop-theme")?.value;
-  const theme = storedTheme === "light" || storedTheme === "dark" ? storedTheme : "system";
+  const preferences = await cookies();
+  const storedTheme = preferences.get("mcop-theme")?.value;
+  const motion = preferences.get("mcop-motion")?.value;
+  const contrast = preferences.get("mcop-contrast")?.value === "high" ? "high" : "normal";
+  const theme = storedTheme === "light" || storedTheme === "system" ? storedTheme : "dark";
   return (
-    <html lang="nl" data-theme={theme} className={`${GeistSans.variable} ${GeistMono.variable}`} suppressHydrationWarning>
+    <html lang="nl" data-theme={theme} data-motion={motion === "on" || motion === "off" ? motion : "system"} data-contrast={contrast} className={`${GeistSans.variable} ${GeistMono.variable}`} suppressHydrationWarning>
       <body>
         <Providers>
           <AppShell initialTheme={theme}>{children}</AppShell>

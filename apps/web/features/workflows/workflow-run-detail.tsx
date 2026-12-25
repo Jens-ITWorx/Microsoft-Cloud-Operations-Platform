@@ -79,7 +79,7 @@ export function WorkflowRunDetail({ runId }: WorkflowRunDetailProps) {
       <Link href="/operations/workflows" className="inline-flex items-center gap-2 text-sm font-medium text-brand hover:underline">
         <ArrowLeft size={16} aria-hidden="true" />Terug naar workflows
       </Link>
-      <PageHeader eyebrow={`${current?.workflowCode ?? "Workflow laden"} · ${runId}`} title="Workflowrun" description="Persistente stapstatus, operatorbesturing en hashgebonden terminal evidence." metadata={<div className="flex flex-wrap gap-2">
+      <PageHeader eyebrow={current?.workflowCode ?? "Workflow laden"} title="Workflowrun" description={<details><summary>Uitvoerings-ID</summary><code className="select-all break-all">{runId}</code></details>} metadata={<div className="flex flex-wrap gap-2">
           <StatusBadge tone={statusTone(current?.status)}>{current?.status ?? "laden"}</StatusBadge>
           {current?.currentStepId ? <StatusBadge tone="attention">stap {current.currentStepId}</StatusBadge> : null}
         </div>} />
@@ -89,7 +89,7 @@ export function WorkflowRunDetail({ runId }: WorkflowRunDetailProps) {
       {run.isLoading ? <PanelLoading label="Persistente run laden…" /> : null}
       {current ? (
         <Card>
-          <CardHeader icon={<PauseCircle aria-hidden="true" />} title="Stapstatus" description="Iedere attempt, wachtstate en veilige fout blijft na een procesrestart beschikbaar." />
+          <CardHeader icon={<PauseCircle aria-hidden="true" />} title="Stapstatus" description="De voortgang blijft bewaard als je dit scherm sluit." />
           <CardContent className="border-b"><WorkflowProgress steps={current.steps.map((step) => ({ id: step.id, label: step.id, detail: step.actionCode ?? step.type, status: progressStatus(step.status) }))} /></CardContent>
           <DataTableContainer className="rounded-none border-x-0 border-b-0 shadow-none">
             <DataTable caption="Stappen en attempts van deze workflowrun" className="min-w-[820px]">
@@ -156,11 +156,12 @@ function statusTone(status?: string): "success" | "attention" | "danger" | "neut
   return "neutral";
 }
 
-function progressStatus(status: string): "pending" | "running" | "succeeded" | "failed" | "skipped" {
+function progressStatus(status: string): "pending" | "waiting" | "running" | "succeeded" | "failed" | "skipped" {
   if (status === "succeeded") return "succeeded";
   if (status === "skipped") return "skipped";
   if (["failed", "cancelled", "needsManualIntervention"].includes(status)) return "failed";
-  if (["running", "waiting", "pendingExternal", "cancelRequested"].includes(status)) return "running";
+  if (["waiting", "pendingExternal"].includes(status)) return "waiting";
+  if (["running", "cancelRequested"].includes(status)) return "running";
   return "pending";
 }
 

@@ -16,7 +16,7 @@ test.afterEach(async ({ page }) => {
 test("M8 healthscan exposes explainable findings and no browser secrets", async ({ page }) => {
   await page.goto("/security/findings");
 
-  await expect(page.getByRole("heading", { name: "Verklaarbare tenanthealth" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Bevindingen" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Healthdimensies" })).toBeVisible();
   await expect(page.getByText("SLA verlopen")).toBeVisible();
   await expect(page.getByText("UnableToVerify", { exact: true })).toBeVisible();

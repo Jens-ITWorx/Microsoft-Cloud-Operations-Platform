@@ -10,10 +10,10 @@ const buttonVariants = cva(
       variant: {
         primary: "bg-brand text-on-brand hover:bg-brand-strong",
         secondary: "border-border bg-surface text-ink hover:border-brand/40 hover:bg-surface-raised",
-        danger: "bg-danger text-white hover:brightness-95",
+        danger: "bg-danger text-on-brand hover:brightness-95",
         ghost: "text-muted hover:bg-surface-raised hover:text-ink",
       },
-      size: { icon: "size-11 p-0", sm: "min-h-10 px-3 text-xs", md: "min-h-11 px-4 text-sm" },
+      size: { icon: "size-10 p-0", sm: "min-h-10 px-3 text-xs", md: "min-h-10 px-4 text-sm" },
     },
     defaultVariants: { variant: "primary", size: "md" },
   },

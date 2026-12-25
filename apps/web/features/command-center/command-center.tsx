@@ -1,14 +1,10 @@
 "use client";
-
 import { useQuery } from "@tanstack/react-query";
-import { Activity, ArrowRight, Bell, Clock3, CloudCog, ListChecks, ShieldAlert, ShieldCheck } from "lucide-react";
+import { ArrowRight, Clock3, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { ProblemPanel } from "@/components/feedback/problem-panel";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { MetricCard } from "@/components/ui/metric-card";
-import { FindingCard } from "@/components/ui/operational-cards";
 import { PageHeader } from "@/components/ui/page-header";
-import { StatePanel } from "@/components/ui/state-panel";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { DistributionBar } from "@/components/ui/visual-metrics";
 import { ApiError, apiFetch, type FindingCollection, type OperationsOverview, type OperationsPlatformSnapshot, type ProviderHealth, type SessionContext, type TenancyOverview } from "@/lib/api/client";
@@ -18,15 +14,16 @@ import { InlineLoading } from "@/components/ui/loading-indicators";
 export function CommandCenter() {
   const session = useQuery({ queryKey: ["session"], queryFn: ({ signal }) => apiFetch<SessionContext>("/api/v1/session", { signal }) });
   const tenancy = useQuery({ queryKey: ["tenancy", "shell"], queryFn: ({ signal }) => apiFetch<TenancyOverview>("/api/v1/tenancy", { signal }) });
-  const providers = useQuery({ queryKey: ["providers", "command-center"], queryFn: ({ signal }) => apiFetch<ProviderHealth[]>("/api/v1/providers", { signal }), refetchInterval: 30_000 });
-  const operations = useQuery({ queryKey: ["operations", "overview"], queryFn: ({ signal }) => apiFetch<OperationsOverview>("/api/v1/operations/overview", { signal }), refetchInterval: 15_000 });
+  const providers = useQuery({ queryKey: ["providers"], queryFn: ({ signal }) => apiFetch<ProviderHealth[]>("/api/v1/providers", { signal }), refetchInterval: 30_000 });
+  const canReadJobs = session.data?.roles.some(role => ["Cloud Administrator", "Auditor", "Platform Administrator"].includes(role));
+  const operations = useQuery({ enabled: canReadJobs === true, queryKey: ["operations", "overview"], queryFn: ({ signal }) => apiFetch<OperationsOverview>("/api/v1/operations/overview", { signal }), refetchInterval: 5_000 });
   const activeTenant = tenancy.data?.tenants.find((tenant) => tenant.active);
   const hasOperationsPlatformRole = session.data?.roles.some((role) => role === "Cloud Administrator" || role === "Platform Administrator");
   const operationsPlatformAllowed = activeTenant && hasOperationsPlatformRole !== undefined
     ? hasOperationsPlatformRole && activeTenant.domainScopes.includes("configuration") && activeTenant.actionScopes.includes("read")
     : undefined;
   const platform = useQuery({ queryKey: ["operations-platform"], queryFn: ({ signal }) => apiFetch<OperationsPlatformSnapshot>("/api/v1/operations/platform", { signal }), enabled: operationsPlatformAllowed === true, refetchInterval: 30_000 });
-  const findings = useQuery({ queryKey: ["findings", "command-center"], queryFn: ({ signal }) => apiFetch<FindingCollection>("/api/v1/findings?pageSize=20", { signal }) });
+  const findings = useQuery({ queryKey: ["findings", "", ""], queryFn: ({ signal }) => apiFetch<FindingCollection>("/api/v1/findings?pageSize=200", { signal }), refetchInterval: 30_000 });
   const firstError = [session.error, tenancy.error, providers.error, operations.error, platform.error, findings.error].find((error): error is ApiError => error instanceof ApiError);
   const visibleProviders = session.data?.demo ? providers.data?.filter((provider) => provider.provider === "mock") : providers.data;
   const providerSummary = summarizeProviders(visibleProviders);
@@ -37,81 +34,112 @@ export function CommandCenter() {
   const highFindings = activeFindings.filter((finding) => finding.severity === "critical" || finding.severity === "high");
   const workersHealthy = operations.data?.workers.filter((worker) => worker.status === "healthy").length ?? 0;
   const workerTotal = operations.data?.workers.length ?? 0;
-  const failedJobs = Object.entries(operations.data?.jobCounts ?? {}).reduce((total, [status, count]) =>
-    /fail|dead|manual|unknown/i.test(status) ? total + count : total, 0);
-  const activeJobs = Object.entries(operations.data?.jobCounts ?? {}).reduce((total, [status, count]) =>
-    /queue|running|leased|pending/i.test(status) ? total + count : total, 0);
+
+  const counts = operations.data?.jobCounts;
+  const running = counts && (counts.running ?? 0) > 0;
+  const recentRuns = operations.data?.latestWorkflowRuns.slice(0, 3) ?? [];
+  const segments = [
+    { label: "Verbonden", value: providerSummary.connected.length, tone: "success" },
+    { label: "Aandacht", value: providerIssues.length, tone: "warning" },
+    { label: "Niet gekoppeld", value: providerSummary.inactive.length, tone: "neutral" },
+    { label: "Onbekend", value: providerSummary.active.length - providerSummary.connected.length - providerIssues.length, tone: "neutral" },
+  ] as const;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" data-running={running}>
       <PageHeader
-        eyebrow="Command Center"
-        title="Zie wat aandacht vraagt en handel gecontroleerd"
-        description={activeTenant?.displayName}
-        metadata={<><span>{session.data ? session.data.demo ? "Demogegevens" : "Actieve tenant" : "Tenantcontext laden…"}</span>{operations.data ? <span className="inline-flex items-center gap-1.5 tabular-nums"><Clock3 size={13} aria-hidden="true" />Bijgewerkt {new Date(operations.data.generatedAt).toLocaleTimeString("nl-BE")}</span> : <span>Actualiteit wordt gecontroleerd…</span>}</>}
-        actions={<Link className="inline-flex h-10 items-center gap-2 rounded-control border bg-surface px-4 text-sm font-semibold hover:border-brand/40 hover:bg-surface-raised" href="/audit"><ShieldCheck size={16} aria-hidden="true" />Audit openen</Link>}
+        eyebrow={activeTenant?.displayName}
+        title="Command Center"
+        actions={<Link className={action} href="/audit"><ShieldCheck size={16} aria-hidden="true" />Audit openen</Link>}
       />
-
-      {firstError ? <ProblemPanel problem={firstError.problem} actionLabel="Overzicht opnieuw laden" onAction={() => void Promise.all([session.refetch(), tenancy.refetch(), providers.refetch(), operations.refetch(), operationsPlatformAllowed ? platform.refetch() : Promise.resolve(), findings.refetch()])} /> : null}
-      {providers.data && providerIssues.length > 0 ? (
-        <StatePanel
-          action={<Link className="inline-flex h-9 items-center rounded-control border bg-surface px-3 text-xs font-semibold hover:bg-surface-raised" href="/settings/providers">Diagnose openen</Link>}
-          compact
-          description={`${providerIssues.map((provider) => providerDisplayName(provider.provider, session.data?.demo)).join(", ")} ${providerIssues.length === 1 ? "is" : "zijn"} niet volledig gezond. Cached reads en onafhankelijke providers blijven beschikbaar.`}
-          kind="partial"
-          title="Providercontext vraagt aandacht"
-        />
-      ) : null}
-
-      <section aria-label="Operationele kerncijfers" className="grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
-        <MetricCard detail={providers.data ? `${providerSummary.connected.length}/${providerSummary.active.length} actieve verbindingen gezond · ${providerSummary.inactive.length} bewust niet gekoppeld` : "Providercontext wordt gecontroleerd"} icon={CloudCog} label={session.data?.demo ? "Demoprovider" : "Providerverbindingen"} tone={!providers.data || !providerSummary.active.length ? "neutral" : providerIssues.length ? "warning" : "success"} value={providers.data ? `${providerSummary.connected.length}/${providerSummary.active.length}` : "—"} />
-        <MetricCard detail={platform.data ? "Persoonlijke en operationele opvolging" : operationsPlatformAllowed === false ? "Buiten de actieve tenantgrant of platformrol" : "Taken worden geladen"} icon={ListChecks} label="Open taken" tone={!platform.data ? "neutral" : openTasks.length ? "brand" : "success"} value={platform.data ? openTasks.length : operationsPlatformAllowed === false ? "n.v.t." : "—"} />
-        <MetricCard detail={platform.data ? "Expliciete separation-of-duties-beslissingen" : operationsPlatformAllowed === false ? "Buiten de actieve tenantgrant of platformrol" : "Approvals worden geladen"} icon={Bell} label="Wacht op approval" tone={!platform.data ? "neutral" : approvals.length ? "warning" : "success"} value={platform.data ? approvals.length : operationsPlatformAllowed === false ? "n.v.t." : "—"} />
-        <MetricCard detail={operations.data ? `${workersHealthy}/${workerTotal} uitvoeringsprocessen gezond` : "Integriteitsbewijs wordt gecontroleerd"} icon={Activity} label="Auditintegriteit" tone={!operations.data ? "neutral" : operations.data.auditIntegrity.status === "healthy" ? "success" : operations.data.auditIntegrity.status === "critical" ? "danger" : "neutral"} value={operations.data ? operations.data.auditIntegrity.status === "healthy" ? "Gezond" : operations.data.auditIntegrity.status : "—"} />
-      </section>
-
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        <div className="grid gap-4">
+      {firstError ? <ProblemPanel problem={firstError.problem} actionLabel="Overzicht opnieuw laden" onAction={() =>
+        void Promise.all([session.refetch(), tenancy.refetch(), providers.refetch(), canReadJobs && operations.refetch(), operationsPlatformAllowed && platform.refetch(), findings.refetch()])} /> : null}
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(315px,1fr)]">
+        <div className="grid gap-5">
           <Card>
-            <CardHeader icon={<Activity aria-hidden="true" />} title="Uitvoeringswachtrij" />
-            <CardContent>
-              <dl className="grid grid-cols-2 divide-x rounded-control border bg-surface-raised py-4">
-                <div className="px-4"><dt className="text-xs font-medium text-muted">Opvolging nodig</dt><dd className={`mt-1 text-2xl font-semibold tabular-nums ${failedJobs ? "text-danger" : ""}`}>{operations.data ? failedJobs : "—"}</dd></div>
-                <div className="px-4"><dt className="text-xs font-medium text-muted">Actieve jobs</dt><dd className="mt-1 text-2xl font-semibold tabular-nums">{operations.data ? activeJobs : "—"}</dd></div>
-              </dl>
-              <Link className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-brand hover:underline" href="/operations/jobs">Jobs bekijken <ArrowRight size={15} aria-hidden="true" /></Link>
+            <CardHeader title="Aandacht vereist" />
+            {findings.data ? (
+              <>
+                {highFindings.slice(0, 4).map(finding => (
+                  <Link key={finding.id} className={row} href={`/security/findings/${finding.id}`}>
+                    <StatusBadge system="risk" tone="danger">{finding.severity}</StatusBadge>
+                    <span className="flex-1">{finding.title}</span>
+                    <ArrowRight className="shrink-0 text-brand" size={15} aria-hidden="true" />
+                  </Link>
+                ))}
+                {!highFindings.length ? <CardContent className="text-sm text-muted">Geen actieve bevinding met hoog of kritiek risico in deze selectie.</CardContent> : null}
+                <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-xs text-muted">
+                  <span>{Math.min(4, highFindings.length)} van {highFindings.length} hoog of kritiek · {findings.data.items.length} geladen{findings.data.items.length === 200 ? " (limiet)" : ""}</span>
+                  <Link className={action} href="/security/findings">Alle bevindingen <ArrowRight size={14} /></Link>
+                </div>
+              </>
+            ) : <CardContent>{findings.error ? "Bevindingen niet beschikbaar" : "Bevindingen laden…"}</CardContent>}
+          </Card>
+          {canReadJobs ? <Card>
+            <CardHeader title="Uitvoeringswachtrij" />
+            {counts ? <>
+              <div className="grid grid-cols-2 divide-x border-b sm:grid-cols-4">
+                {queue.map(([status, name]) => (
+                  <Link className="px-4 py-3 hover:bg-surface-raised" href={`/operations/jobs?status=${status}`} key={status}>
+                    <span className="block text-xs text-muted">{name}</span>
+                    <span className={`mt-1 flex items-center gap-2 text-xl font-[350] ${status === "failed" && counts[status] ? "text-danger" : ""}`}>
+                      {counts[status] ?? 0}
+                      {status === "running" && running ? <span className="operations-map__signal" aria-hidden="true" /> : null}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-xs text-muted">
+                <span>Acties, synchronisaties, workflows en exports</span>
+                <Link className={action} href="/operations/jobs">Jobs bekijken <ArrowRight size={14} /></Link>
+              </div>
+              {recentRuns.length ? <div className="border-t">
+                <h3 className="px-4 pt-3 text-xs uppercase tracking-widest text-muted">Recente workflows</h3>
+                {recentRuns.map(run => <Link className={row} key={run.id} href={`/operations/workflows/${run.id}`}>
+                  <span className="flex-1">{run.code}</span><StatusBadge tone={run.status === "failed" ? "danger" : "neutral"}>{run.status}</StatusBadge>
+                  <span className="text-xs text-muted">{new Date(run.updatedAt).toLocaleString("nl-BE")}</span>
+                </Link>)}
+              </div> : null}
+            </> : <CardContent>{operations.error ? "Uitvoering niet beschikbaar" : "Uitvoering laden…"}</CardContent>}
+          </Card> : null}
+          {operationsPlatformAllowed ? <Link className={row} href="/operations">
+            <span className="flex-1">Taken en goedkeuringen</span>
+            <span className="text-xs text-muted">{platform.data ? `${openTasks.length} open taken · ${approvals.length} in afwachting` : platform.error ? "Onbeschikbaar" : "Laden…"}</span>
+            <ArrowRight className="text-brand" size={15} />
+          </Link> : null}
+        </div>
+        <section aria-label="Operationele kerncijfers" className="grid gap-5">
+          <Card>
+            <CardHeader title="Providerstatus" />
+            <CardContent className="provider-list grid gap-3">
+              {visibleProviders?.length ? <>
+                <DistributionBar label="Verbindingen" segments={segments.filter(segment => segment.value > 0)} />
+                {visibleProviders.map(provider => <div key={provider.provider} className="provider-row flex flex-wrap items-center justify-between gap-2 border-t pt-2 text-sm">
+                  {providerDisplayName(provider.provider, session.data?.demo)}
+                  <StatusBadge system="health" tone={providerStatusTone(provider.status)}>{providerStatusLabel(provider.status)}</StatusBadge>
+                </div>)}
+                {providerIssues.length > 0 ? <p className="text-xs text-warning">Controleer de verbinding. Eerder opgehaalde gegevens kunnen verouderd zijn.</p> : null}
+              </> : providers.error ? <p className="text-sm text-muted">Providerstatus onbekend</p> : visibleProviders ? <p>Geen zichtbare providers</p> : <InlineLoading label="Providers laden…" />}
+              {session.data?.roles.includes("Platform Administrator") ? <Link className={action} href="/settings/providers">Verbindingsdetails <ArrowRight size={14} /></Link> : null}
             </CardContent>
           </Card>
-          <Card>
-            <CardHeader icon={<ShieldAlert aria-hidden="true" />} title="Aandacht vereist" description="Hoog of kritiek risico in de geladen bevindingen." />
-            <div className="divide-y">
-              {highFindings.slice(0, 4).map((finding) => (
-                <FindingCard key={finding.id} title={finding.title} severity={finding.severity} code={finding.ruleCode} detail={<>Laatst gezien {new Date(finding.lastDetected).toLocaleString("nl-BE")}</>} action={<Link aria-label={`Open finding ${finding.title}`} className="inline-flex items-center gap-1 text-xs font-bold text-brand hover:underline" href={`/security/findings/${finding.id}`}>Onderzoeken <ArrowRight size={14} aria-hidden="true" /></Link>} />
-              ))}
-              {findings.data && highFindings.length === 0 ? <CardContent><div className="flex items-center gap-3 text-sm text-muted">De geladen bevindingen bevatten geen actief hoog of kritiek risico.</div></CardContent> : null}
-              {!findings.data && !findings.error ? <CardContent><p className="text-sm text-muted" role="status">Bevindingen controleren…</p></CardContent> : null}
-            </div>
-            <div className="border-t px-5 py-3"><Link className="text-xs font-bold text-brand hover:underline" href="/security/findings">Alle bevindingen bekijken</Link></div>
-          </Card>
-        </div>
-        <Card>
-          <CardHeader icon={<CloudCog aria-hidden="true" />} title="Providerstatus" description="Verbindingen voor deze tenant." />
-          <CardContent className="space-y-3">
-            {visibleProviders ? <DistributionBar
-              label="Providerhealthmix"
-              segments={[
-                { label: "Verbonden", value: visibleProviders.filter((provider) => provider.status === "connected").length, tone: "success" },
-                { label: "Aandacht", value: visibleProviders.filter((provider) => ["degraded", "connecting", "reauthenticationRequired"].includes(provider.status)).length, tone: "warning" },
-                { label: "Onbeschikbaar", value: visibleProviders.filter((provider) => ["unavailable", "incompatible"].includes(provider.status)).length, tone: "danger" },
-                { label: "Niet gekoppeld", value: visibleProviders.filter((provider) => !["connected", "degraded", "connecting", "reauthenticationRequired", "unavailable", "incompatible"].includes(provider.status)).length, tone: "neutral" },
-              ]}
-            /> : null}
-            {visibleProviders?.map((provider) => <div className="flex items-center justify-between gap-3" key={provider.provider}><span className="text-sm font-medium">{providerDisplayName(provider.provider, session.data?.demo)}</span><StatusBadge system="health" tone={providerStatusTone(provider.status)}>{providerStatusLabel(provider.status)}</StatusBadge></div>)}
-            {!visibleProviders && !providers.error ? <InlineLoading label="Providers laden…" /> : null}
-            <Link className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-brand hover:underline" href="/settings/providers">Verbindingsdetails <ArrowRight size={14} aria-hidden="true" /></Link>
-          </CardContent>
-        </Card>
+          {operations.data ? <Card>
+            <CardHeader title="Auditintegriteit" />
+            <CardContent className="space-y-3 text-sm">
+              <Link href="/audit" className="flex items-center justify-between gap-2">
+                Controle van de auditketen
+                <StatusBadge tone={operations.data.auditIntegrity.status === "healthy" ? "success" : operations.data.auditIntegrity.status === "critical" ? "danger" : "neutral"}>{operations.data.auditIntegrity.status}</StatusBadge>
+              </Link>
+              <p className="text-xs text-muted">{workerTotal ? `${workersHealthy}/${workerTotal} uitvoeringsprocessen gezond` : "Geen uitvoeringsprocessen geregistreerd"}</p>
+              <p className="flex items-center gap-2 border-t pt-2 text-xs text-muted"><Clock3 size={13} aria-hidden="true" />Uitvoering bijgewerkt om {new Date(operations.data.generatedAt).toLocaleTimeString("nl-BE")}</p>
+            </CardContent>
+          </Card> : null}
+        </section>
       </div>
     </div>
   );
 }
+
+const queue = [["queued", "In de rij"], ["running", "Bezig"], ["waiting", "Wachtend"], ["failed", "Mislukt"]] as const;
+const action = "inline-flex min-h-8 items-center gap-2 text-sm text-brand hover:underline";
+const row = "flex items-center gap-3 border-b px-4 py-3 text-sm hover:bg-surface-raised focus-visible:bg-surface-raised";

@@ -2,19 +2,19 @@ import { expect, type Page, test } from "@playwright/test";
 import { expectNoSeriousAccessibilityViolations } from "./accessibility";
 
 const viewports = [
-  { name: "desktop", width: 1440, height: 1000, route: "/", heading: "Zie wat aandacht vraagt en handel gecontroleerd" },
+  { name: "desktop", width: 1440, height: 1000, route: "/", heading: "Command Center" },
   { name: "compact", width: 1280, height: 900, route: "/people/users", heading: "Gebruikers" },
   { name: "tablet", width: 1024, height: 900, route: "/settings/providers", heading: "Providers en mogelijkheden" },
   { name: "settings", width: 1440, height: 1000, route: "/settings", heading: "Platformbeheer en instellingen" },
   { name: "mobile", width: 390, height: 844, route: "/operations", heading: "Operationsplatform" },
   { name: "mailboxes", width: 1440, height: 1000, route: "/mailboxes", heading: "Mailboxinventaris" },
-  { name: "devices", width: 1440, height: 1000, route: "/devices", heading: "Apparaten, compliance en veilige acties" },
+  { name: "devices", width: 1440, height: 1000, route: "/devices", heading: "Apparaten en compliance" },
   { name: "azure", width: 1440, height: 1000, route: "/azure", heading: "Azure-resource-inventaris" },
-  { name: "azure-governance", width: 1440, height: 1000, route: "/azure/governance", heading: "Governancebewijs, kostenzicht en veilige voorstellen" },
-  { name: "security-operations", width: 1440, height: 1000, route: "/security/operations", heading: "Providerhealth, incidentregie en evidence-gebonden containment" },
+  { name: "azure-governance", width: 1440, height: 1000, route: "/azure/governance", heading: "Governance en kosten" },
+  { name: "security-operations", width: 1440, height: 1000, route: "/security/operations", heading: "Incidenten en beheersmaatregelen" },
   { name: "workflows", width: 1440, height: 1000, route: "/operations/workflows", heading: "Persistente workflows" },
   { name: "audit", width: 1440, height: 1000, route: "/audit", heading: "Onveranderbare audit" },
-  { name: "intelligence", width: 1440, height: 1000, route: "/intelligence", heading: "Zoek, diagnosticeer en rapporteer met zichtbare evidence" },
+  { name: "intelligence", width: 1440, height: 1000, route: "/intelligence", heading: "Diagnose en rapportage" },
   { name: "tenancy", width: 1440, height: 1000, route: "/settings/tenants", heading: "Tenantportfolio en uitvoeringszones" },
 ] as const;
 
@@ -56,15 +56,16 @@ test("VISUAL-THEME: the primary control toggles directly between visible light a
   test.skip(process.env.MCOP_FIRST_RUN_TEST === "true", "De first-runstack test het thema afzonderlijk via de setupflow.");
   await page.goto("/");
   const root = page.locator("html");
-  await expect(root).toHaveAttribute("data-theme", "system");
-  await page.getByRole("button", { name: "Overschakelen naar donker thema" }).click();
   await expect(root).toHaveAttribute("data-theme", "dark");
-  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(5, 10, 20)");
-  await testInfo.attach("mcop-dark.png", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
   await page.getByRole("button", { name: "Overschakelen naar licht thema" }).click();
   await expect(root).toHaveAttribute("data-theme", "light");
-  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(244, 247, 251)");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(245, 246, 247)");
   await testInfo.attach("mcop-light.png", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
+  await page.getByRole("button", { name: "Overschakelen naar donker thema" }).click();
+  await expect(root).toHaveAttribute("data-theme", "dark");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(10, 16, 22)");
+  await testInfo.attach("mcop-dark.png", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
+
 });
 
 test("VISUAL-KEYBOARD: command palette traps focus, closes and restores focus", async ({ page }) => {
@@ -106,8 +107,8 @@ test("VISUAL-METRICS: data visuals use real operational labels", async ({ page }
   test.skip(process.env.MCOP_FIRST_RUN_TEST === "true", "De first-runstack heeft nog geen volledige applicatieshell.");
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Zie wat aandacht vraagt en handel gecontroleerd", exact: true })).toBeVisible();
-  await expect(page.getByRole("img", { name: /Providerhealthmix:/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Command Center", exact: true })).toBeVisible();
+  await expect(page.getByRole("img", { name: /Verbindingen:/ })).toBeVisible();
 
   await expect(page.getByRole("heading", { name: "Uitvoeringswachtrij" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Jobs bekijken" })).toHaveAttribute("href", "/operations/jobs");
@@ -138,7 +139,7 @@ for (const viewport of [
   test(`VISUAL-LOGIN-${viewport.name}: premium auth remains secure and responsive`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     await page.goto("/login");
-    await expect(page.getByRole("heading", { name: "Beheer uw cloudomgeving met precisie en vertrouwen.", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Cloudbeheer met overzicht", exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Meld veilig aan bij Cloud Operations", exact: true })).toBeVisible();
     await page.getByText("Lokale recovery", { exact: true }).click();
     await expect(page.getByLabel("E-mailadres", { exact: true })).toBeVisible();

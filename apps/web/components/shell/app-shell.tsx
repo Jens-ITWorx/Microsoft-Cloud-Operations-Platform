@@ -14,13 +14,15 @@ import { summarizeProviders } from "@/lib/provider-health";
 import { CommandPalette } from "./command-palette";
 import { HelpPanel, ProviderStatusPanel, TaskInboxPanel } from "./context-panels";
 import { SidebarNavigation } from "./sidebar-navigation";
-import { ThemeControl } from "./theme-control";
+import { DisplayControls } from "./display-controls";
+import { activeGroup, navigationForRoles } from "./navigation";
 import type { Theme } from "./theme-control";
 
 export function AppShell({ children, initialTheme = "system" }: { children: React.ReactNode; initialTheme?: Theme }) {
   const pathname = usePathname();
   const router = useRouter();
   const queryClient = useQueryClient();
+  const [collapsed, setCollapsed] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [tasksOpen, setTasksOpen] = useState(false);
   const [providersOpen, setProvidersOpen] = useState(false);
@@ -50,25 +52,30 @@ export function AppShell({ children, initialTheme = "system" }: { children: Reac
   const platformAccessible = platformReady || isDemo || tenantTransitioning;
   const enabled = platformAccessible && !isPublicRoute;
   const tenantQueriesEnabled = enabled && !tenantTransitioning;
-  const providers = useQuery({ queryKey: ["providers", "shell"], queryFn: ({ signal }) => apiFetch<ProviderHealth[]>("/api/v1/providers", { signal }), enabled: tenantQueriesEnabled, refetchInterval: 30_000 });
+  const providers = useQuery({ queryKey: ["providers"], queryFn: ({ signal }) => apiFetch<ProviderHealth[]>("/api/v1/providers", { signal }), enabled: tenantQueriesEnabled, refetchInterval: 30_000 });
   const tenancy = useQuery({ queryKey: ["tenancy", "shell"], queryFn: ({ signal }) => apiFetch<TenancyOverview>("/api/v1/tenancy", { signal }), enabled });
   const activeTenant = tenancy.data?.tenants.find((tenant) => tenant.tenantId === tenancy.data.activeTenantId);
   const hasOperationsPlatformRole = session.data?.roles.some((role) => role === "Cloud Administrator" || role === "Platform Administrator") === true;
   const canReadOperationsPlatform = hasOperationsPlatformRole
     && activeTenant?.domainScopes.includes("configuration") === true
     && activeTenant.actionScopes.includes("read");
-  const operations = useQuery({ queryKey: ["operations-platform", "shell"], queryFn: ({ signal }) => apiFetch<OperationsPlatformSnapshot>("/api/v1/operations/platform", { signal }), enabled: tenantQueriesEnabled && canReadOperationsPlatform, refetchInterval: 30_000 });
+  const operations = useQuery({ queryKey: ["operations-platform"], queryFn: ({ signal }) => apiFetch<OperationsPlatformSnapshot>("/api/v1/operations/platform", { signal }), enabled: tenantQueriesEnabled && canReadOperationsPlatform, refetchInterval: 30_000 });
   const visibleProviders = isDemo ? providers.data?.filter((provider) => provider.provider === "mock") : providers.data;
-  const providerIssues = summarizeProviders(visibleProviders).issues.length;
+  const summary = summarizeProviders(visibleProviders);
+  const providerIssues = summary.issues.length;
+  const providerState = providers.error || providerIssues ? "attention" : summary.active.length ? "connected" : "unknown";
+  const current = activeGroup(pathname);
+  const subnav = navigationForRoles(session.data?.roles ?? []).primary.find(group => group.label === current?.label)?.items ?? [];
   const taskCount = (operations.data?.tasks.filter((task) => task.status === "open" || task.status === "inProgress").length ?? 0)
     + (operations.data?.approvals.filter((approval) => approval.status === "pending").length ?? 0);
-  const mode = selectedMode ?? session.data?.context.mode ?? "read-only";
+  const mode = session.data?.context.mode ?? "read-only";
+  const requestedMode = selectedMode ?? mode;
   const canManageMode = !isDemo && (session.data?.roles.includes("Cloud Administrator") || session.data?.roles.includes("Platform Administrator"));
   const canOpenPlatformSettings = session.data?.roles.includes("Platform Administrator") ?? false;
 
   const modeMutation = useMutation({
     mutationFn: (requested: { mode: string; reason: string | null }) => apiFetch<TenantContext>("/api/v1/context/mode", { method: "PUT", body: JSON.stringify(requested) }),
-    onSuccess: async () => { setSelectedMode(null); setModeReason(""); await queryClient.invalidateQueries({ queryKey: ["session"] }); },
+    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ["session"] }); setSelectedMode(null); setModeReason(""); },
   });
   const logoutMutation = useMutation({
     mutationFn: () => apiFetch<void>("/api/v1/auth/logout", { method: "POST" }),
@@ -78,6 +85,8 @@ export function AppShell({ children, initialTheme = "system" }: { children: Reac
     mutationFn: (tenantId: string) => apiFetch<TenantSwitchResult>("/api/v1/tenancy/switch", { method: "POST", body: JSON.stringify({ tenantId }) }),
     onMutate: async () => {
       setTenantTransitioning(true);
+      setSelectedMode(null);
+      setModeReason("");
       setPaletteOpen(false);
       setTasksOpen(false);
       setProvidersOpen(false);
@@ -134,7 +143,7 @@ export function AppShell({ children, initialTheme = "system" }: { children: Reac
     return (
       <div className="min-h-screen bg-auth-grid">
         <a href="#main" className="skip-link">Ga naar inhoud</a>
-        <div className="fixed right-4 top-4 z-20 sm:right-6 sm:top-6"><ThemeControl initialTheme={initialTheme} /></div>
+        <div className="absolute right-4 top-3 z-20"><DisplayControls initialTheme={initialTheme} /></div>
         <main id="main" className="min-h-screen">
           {children}
         </main>
@@ -150,7 +159,7 @@ export function AppShell({ children, initialTheme = "system" }: { children: Reac
           <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-6">
             <McopMark className="text-ink" />
             <div><p className="font-bold tracking-wide">MCOP</p><p className="text-xs text-muted">Beveiligde eerste configuratie</p></div>
-            <div className="ml-auto"><ThemeControl initialTheme={initialTheme} /></div>
+            <div className="ml-auto"><DisplayControls initialTheme={initialTheme} /></div>
           </div>
         </header>
         <main id="main" className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:py-16">
@@ -182,37 +191,37 @@ export function AppShell({ children, initialTheme = "system" }: { children: Reac
   }
 
   return (
-    <div className={`min-h-screen bg-canvas mode-${mode}`}>
+    <div className={`workspace min-h-screen mode-${mode}`} data-collapsed={collapsed} data-health={providerState}>
       <a href="#main" className="skip-link">Ga naar inhoud</a>
-      <SidebarNavigation pathname={pathname} roles={session.data?.roles} />
+      <SidebarNavigation collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} pathname={pathname} roles={session.data?.roles} />
       {mobileNavOpen ? (
         <div aria-label="Mobiele navigatie" aria-modal="true" className="fixed inset-0 z-[70] bg-overlay md:hidden" onMouseDown={(event) => { if (event.currentTarget === event.target) setMobileNavOpen(false); }} ref={mobileNavRef} role="dialog"><SidebarNavigation mobile onNavigate={() => setMobileNavOpen(false)} pathname={pathname} roles={session.data?.roles} /></div>
       ) : null}
 
-      <div className="min-h-screen md:ml-[84px] xl:ml-[260px]" inert={mobileNavOpen ? true : undefined}>
-        <header className="sticky top-0 z-40 border-b border-border/70 bg-shell/90 shadow-[0_1px_0_rgb(255_255_255/0.025)] backdrop-blur-xl">
-          <div className="flex h-16 items-center gap-2 px-3 sm:px-5 lg:px-6">
+      <div className="workspace-body min-h-screen" inert={mobileNavOpen ? true : undefined}>
+        <header className="workspace-header z-40 border-b bg-shell/95 backdrop-blur-xl">
+          <div className="flex min-h-14 items-center gap-1 px-2 sm:px-5">
             <Button aria-label="Navigatie openen" className="md:hidden" onClick={() => setMobileNavOpen(true)} size="icon" type="button" variant="ghost"><Menu size={20} aria-hidden="true" /></Button>
             <Link className="flex items-center gap-2 md:hidden" href="/"><McopMark className="size-8 text-ink" /><span className="text-sm font-bold tracking-[0.08em]">MCOP</span></Link>
             <button aria-label="Globaal zoeken" className="hidden h-10 min-w-0 flex-1 items-center gap-3 rounded-control border bg-surface-raised px-3 text-left text-sm text-muted hover:border-brand/50 disabled:cursor-wait disabled:opacity-55 lg:flex lg:max-w-md" disabled={tenantTransitioning} onClick={() => setPaletteOpen(true)} type="button">
-              <Search size={17} aria-hidden="true" /><span className="truncate">Zoek personen, resources of acties</span><kbd className="ml-auto rounded border bg-surface px-1.5 py-0.5 font-mono text-[10px]">Ctrl K</kbd>
+              <Search size={17} aria-hidden="true" /><span className="truncate">Zoeken</span><kbd className="ml-auto whitespace-nowrap rounded border bg-surface px-1.5 py-0.5 font-mono text-[10px]">Ctrl K</kbd>
             </button>
             <Button aria-label="Globaal zoeken" className="lg:hidden" disabled={tenantTransitioning} onClick={() => setPaletteOpen(true)} size="icon" type="button" variant="ghost"><Search size={18} aria-hidden="true" /></Button>
 
             <div className="ml-auto flex min-w-0 items-center gap-1.5">
-              <StatusBadge className="hidden lg:inline-flex" system="environment" tone={isDemo ? "attention" : "success"}>{isDemo ? "Demo" : "Live tenant"}</StatusBadge>
+              <StatusBadge className="hidden lg:inline-flex" system="environment" tone={isDemo || !session.data ? "neutral" : "success"}>{!session.data ? "Laden…" : isDemo ? "Demo" : "Actieve tenant"}</StatusBadge>
               {session.data ? <StatusBadge className="hidden sm:inline-flex" system="mode" tone={mode === "change" ? "warning" : mode === "planning" ? "attention" : "neutral"}>{mode === "read-only" ? "Alleen-lezen" : mode === "planning" ? "Planningsmodus" : "Wijzigingsmodus"}</StatusBadge> : null}
-              <Button aria-label={providers.data ? `Providertoestand${providerIssues ? `, ${providerIssues} met aandacht` : ", gezond"}` : "Providertoestand laden"} className="relative hidden md:inline-flex" disabled={tenantTransitioning} onClick={() => setProvidersOpen(true)} size="icon" type="button" variant="ghost"><CloudCog size={18} aria-hidden="true" />{providerIssues ? <span className="absolute right-1 top-1 size-2 rounded-full bg-warning ring-2 ring-shell" /> : null}</Button>
-              <Button aria-label={operations.data ? `Mijn taken${taskCount ? `, ${taskCount} open` : ", geen open taken"}` : "Mijn taken laden"} className="relative hidden md:inline-flex" disabled={tenantTransitioning || !canReadOperationsPlatform} onClick={() => setTasksOpen(true)} size="icon" type="button" variant="ghost"><Bell size={18} aria-hidden="true" />{taskCount ? <span className="absolute right-0.5 top-0.5 grid min-w-4 place-items-center rounded-full bg-danger px-1 text-[9px] font-bold text-white">{Math.min(taskCount, 99)}</span> : null}</Button>
+              <Button aria-label={providers.error ? "Providertoestand onbekend" : providers.data ? `Providertoestand${providerIssues ? `, ${providerIssues} met aandacht` : summary.active.length ? ", gezond" : ", geen actieve providers"}` : "Providertoestand laden"} className="relative hidden md:inline-flex" disabled={tenantTransitioning} onClick={() => setProvidersOpen(true)} size="icon" type="button" variant="ghost"><CloudCog size={18} aria-hidden="true" />{providerIssues ? <span className="absolute right-1 top-1 size-2 rounded-full bg-warning ring-2 ring-shell" /> : null}</Button>
+              <Button aria-label={operations.data ? `Mijn taken${taskCount ? `, ${taskCount} open` : ", geen open taken"}` : "Mijn taken laden"} className="relative hidden md:inline-flex" disabled={tenantTransitioning || !canReadOperationsPlatform} onClick={() => setTasksOpen(true)} size="icon" type="button" variant="ghost"><Bell size={18} aria-hidden="true" />{taskCount ? <span className="absolute right-0.5 top-0.5 grid min-w-4 place-items-center rounded-full bg-brand px-1 text-[10px] font-medium text-on-brand">{taskCount > 99 ? "99+" : taskCount}</span> : null}</Button>
               <Button aria-label="Hulp openen" className="hidden sm:inline-flex" onClick={() => setHelpOpen(true)} size="icon" type="button" variant="ghost"><CircleHelp size={18} aria-hidden="true" /></Button>
               {canOpenPlatformSettings ? <Link aria-label="Platforminstellingen openen" className="hidden size-9 items-center justify-center rounded-control text-muted hover:bg-surface-raised hover:text-ink sm:inline-flex" href="/settings"><Settings2 size={18} aria-hidden="true" /></Link> : null}
-              <ThemeControl initialTheme={initialTheme} />
-              <div className="hidden h-9 items-center gap-2 border-l pl-3 xl:flex"><span className="grid size-7 place-items-center rounded-full bg-governance/15 text-governance"><UserRound size={15} aria-hidden="true" /></span><span className="min-w-0 max-w-36"><span className="block truncate text-xs font-semibold">{session.data?.actor.displayName ?? "Context laden"}</span><span className="block truncate text-[10px] text-muted">{session.data?.roles[0] ?? "Rol laden"}</span></span></div>
+              <DisplayControls initialTheme={initialTheme} />
+              <div className="hidden h-9 items-center gap-2 border-l pl-3 min-[1400px]:flex"><span className="grid size-7 place-items-center rounded-full bg-governance/15 text-governance"><UserRound size={15} aria-hidden="true" /></span><span className="min-w-0 max-w-36"><span className="block truncate text-xs font-semibold">{session.data?.actor.displayName ?? "Context laden"}</span><span className="block truncate text-[10px] text-muted">{session.data?.roles[0] ?? "Rol laden"}</span></span></div>
               <Button aria-label="Afmelden" loading={logoutMutation.isPending} onClick={() => logoutMutation.mutate()} size="icon" type="button" variant="ghost"><LogOut size={17} aria-hidden="true" /></Button>
             </div>
           </div>
 
-          <div className="flex min-h-12 flex-wrap items-center gap-2 border-t px-3 py-1.5 sm:gap-3 sm:px-5 lg:px-6">
+          <div className="context-strip flex min-h-10 flex-wrap items-center gap-2 border-t px-3 py-1 sm:gap-3 sm:px-5">
             {isDemo ? <StatusBadge className="sm:hidden" system="environment" tone="attention">Demo · alleen-lezen</StatusBadge> : null}
             {tenancy.data && tenancy.data.tenants.length > 0 ? (
               <div className="relative min-w-0">
@@ -230,19 +239,22 @@ export function AppShell({ children, initialTheme = "system" }: { children: Reac
             ) : (
               <div aria-label="Tenantcontext" className="flex min-w-0 items-center gap-2 text-xs text-muted"><Shield size={15} aria-hidden="true" /><span className="truncate">{session.data?.context.displayName ?? "Tenantcontext laden"}</span><span aria-hidden="true">/</span><span className="font-mono">{session.data?.context.cloud ?? "Public"}</span></div>
             )}
-            <form className="ml-auto flex flex-wrap items-center gap-2" onSubmit={(event: FormEvent) => { event.preventDefault(); const requestedMode = mode; modeMutation.mutate({ mode: requestedMode, reason: requestedMode === "change" ? modeReason : null }); }}>
+            <form className="ml-auto flex flex-wrap items-center gap-2" onSubmit={(event: FormEvent) => { event.preventDefault(); modeMutation.mutate({ mode: requestedMode, reason: requestedMode === "change" ? modeReason : null }); }}>
               <label className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted" htmlFor="operating-mode">Werkmodus</label>
-              <select id="operating-mode" aria-describedby="mode-guidance" aria-label="Werkmodus" className="h-8 rounded-control border bg-surface px-2 text-xs" disabled={!canManageMode || modeMutation.isPending || tenantTransitioning} onChange={(event) => setSelectedMode(event.target.value)} value={mode}>
+              <select id="operating-mode" aria-describedby="mode-guidance" aria-label="Werkmodus" className="h-8 rounded-control border bg-surface px-2 text-xs" disabled={!canManageMode || modeMutation.isPending || tenantTransitioning} onChange={(event) => setSelectedMode(event.target.value === mode ? null : event.target.value)} value={requestedMode}>
                 <option value="read-only">Alleen-lezen</option>
                 {canManageMode ? <><option value="planning">Planning</option><option value="change">Wijzigen</option></> : null}
               </select>
-              {mode === "change" && selectedMode !== null ? <><label className="sr-only" htmlFor="mode-reason">Reden voor change</label><input className="h-8 w-44 rounded-control border bg-surface px-2 text-xs" id="mode-reason" minLength={5} onChange={(event) => setModeReason(event.target.value)} placeholder="Goedgekeurd ticket" required value={modeReason} /></> : null}
+              {requestedMode === "change" && selectedMode !== null ? <><label className="sr-only" htmlFor="mode-reason">Reden voor change</label><input className="h-8 w-44 rounded-control border bg-surface px-2 text-xs" id="mode-reason" minLength={5} onChange={(event) => setModeReason(event.target.value)} placeholder="Goedgekeurd ticket" required value={modeReason} /></> : null}
               {selectedMode !== null ? <Button loading={modeMutation.isPending} size="sm" type="submit">Toepassen</Button> : null}
-              <span className="hidden text-[11px] text-muted 2xl:inline" id="mode-guidance">{isDemo ? "Demo blijft veilig alleen-lezen" : canManageMode ? "Planning voor previews · Wijzigen voor uitvoering" : "Uw rol is alleen-lezen"}</span>
+              <span className="sr-only" id="mode-guidance">{isDemo ? "Demo blijft veilig alleen-lezen" : canManageMode ? "Planning voor previews · Wijzigen voor uitvoering" : "Uw rol is alleen-lezen"}</span>
             </form>
           </div>
         </header>
 
+        {subnav.length > 1 ? <nav className="secondary-nav shell-scrollbar" aria-label="Domeinonderdelen">
+          {subnav.map(item => <Link key={item.href} href={item.href} aria-current={pathname === item.href ? "page" : undefined}>{item.label}</Link>)}
+        </nav> : null}
         {isDemo ? (
           <div className="hidden items-center gap-2.5 border-b border-brand/30 bg-brand/[0.07] px-3 py-2 text-xs text-ink sm:flex sm:px-5 lg:px-6" role="status">
             <FlaskConical className="shrink-0 text-brand" size={15} aria-hidden="true" />
@@ -250,7 +262,7 @@ export function AppShell({ children, initialTheme = "system" }: { children: Reac
           </div>
         ) : null}
 
-        <main id="main" aria-busy={tenantTransitioning} className="mx-auto w-full max-w-[1800px] px-4 py-5 pb-28 sm:px-6 sm:py-7 lg:px-10 lg:py-9 md:pb-10 2xl:px-12">
+        <main id="main" aria-busy={tenantTransitioning} className="mx-auto w-full max-w-[1720px] px-4 pt-5 pb-28 sm:px-6 md:pb-10 lg:px-8 xl:pt-6">
           {session.error instanceof ApiError ? <ProblemPanel className="mb-6" problem={session.error.problem} /> : null}
           {tenancy.error instanceof ApiError ? <ProblemPanel className="mb-6" problem={tenancy.error.problem} /> : null}
           {modeMutation.error instanceof ApiError ? <ProblemPanel className="mb-6" problem={modeMutation.error.problem} /> : null}
@@ -276,7 +288,7 @@ export function AppShell({ children, initialTheme = "system" }: { children: Reac
           }
           const pressed = target === "palette" ? paletteOpen : target === "tasks" ? tasksOpen : target === "providers" ? providersOpen : mobileNavOpen;
           const disabled = tenantTransitioning || (target === "tasks" && !canReadOperationsPlatform);
-          return <button aria-pressed={pressed} className="relative flex flex-col items-center justify-center gap-1 text-[10px] font-semibold text-muted aria-pressed:text-brand disabled:cursor-not-allowed disabled:opacity-45" disabled={disabled} key={label as string} onClick={() => target === "palette" ? setPaletteOpen(true) : target === "tasks" ? setTasksOpen(true) : target === "providers" ? setProvidersOpen(true) : setMobileNavOpen(true)} type="button"><NavIcon size={19} aria-hidden="true" /><span>{label as string}</span>{target === "tasks" && taskCount ? <span className="absolute right-[28%] top-2 grid min-w-4 place-items-center rounded-full bg-danger px-1 text-[9px] font-bold text-white">{Math.min(taskCount, 99)}</span> : null}{target === "providers" && providerIssues ? <span className="absolute right-[32%] top-2 size-2 rounded-full bg-warning ring-2 ring-shell" /> : null}</button>;
+          return <button aria-pressed={pressed} className="relative flex flex-col items-center justify-center gap-1 text-[10px] font-semibold text-muted aria-pressed:text-brand disabled:cursor-not-allowed disabled:opacity-45" disabled={disabled} key={label as string} onClick={() => target === "palette" ? setPaletteOpen(true) : target === "tasks" ? setTasksOpen(true) : target === "providers" ? setProvidersOpen(true) : setMobileNavOpen(true)} type="button"><NavIcon size={19} aria-hidden="true" /><span>{label as string}</span>{target === "tasks" && taskCount ? <span className="absolute right-[28%] top-2 grid min-w-4 place-items-center rounded-full bg-brand px-1 text-[10px] font-medium text-on-brand">{taskCount > 99 ? "99+" : taskCount}</span> : null}{target === "providers" && providerIssues ? <span className="absolute right-[32%] top-2 size-2 rounded-full bg-warning ring-2 ring-shell" /> : null}</button>;
         })}
       </nav>
 

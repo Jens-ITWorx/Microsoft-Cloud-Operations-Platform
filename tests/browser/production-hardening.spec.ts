@@ -20,15 +20,16 @@ test("page responses use unique nonce-bound script policies and reject unsupport
 test("production shell honors light and dark preferences with a Dutch document language", async ({ page }) => {
   test.skip(process.env.MCOP_FIRST_RUN_TEST === "true", "De first-runstack test uitsluitend de setupflow.");
 
+  await page.context().addCookies([{ name: "mcop-theme", value: "system", url: test.info().project.use.baseURL! }]);
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("lang", "nl");
-  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(244, 247, 251)");
-  await expect(page.locator("body")).toHaveCSS("color", "rgb(16, 24, 40)");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(245, 246, 247)");
+  await expect(page.locator("body")).toHaveCSS("color", "rgb(19, 34, 44)");
 
   await page.emulateMedia({ colorScheme: "dark" });
-  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(5, 10, 20)");
-  await expect(page.locator("body")).toHaveCSS("color", "rgb(231, 237, 255)");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(10, 16, 22)");
+  await expect(page.locator("body")).toHaveCSS("color", "rgb(237, 242, 245)");
 });
 
 test("setup status failure is recoverable and never becomes an infinite spinner", async ({ page }) => {
@@ -118,7 +119,7 @@ test("AT-SETUP-001: first-run is keyboard operable, secret-free and restart-pers
   await expect(page.getByRole("heading", { name: "Installatie gereed" })).toBeVisible();
 
   await page.getByRole("link", { name: /Naar Command Center/ }).click();
-  await expect(page.getByRole("heading", { name: "Zie wat aandacht vraagt en handel gecontroleerd" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Command Center" })).toBeVisible();
   await page.getByRole("button", { name: "Afmelden" }).click();
   await expect(page.getByRole("heading", { name: "Meld veilig aan bij Cloud Operations" })).toBeVisible();
   await expectNoSeriousAccessibilityViolations(page);
@@ -127,7 +128,7 @@ test("AT-SETUP-001: first-run is keyboard operable, secret-free and restart-pers
   await page.getByLabel("E-mailadres").fill("browser.release@northwind.example");
   await page.getByLabel("Recoverywachtwoord").fill("Browser-Release!2026A");
   await page.getByRole("button", { name: "Lokaal herstellen en aanmelden" }).click();
-  await expect(page.getByRole("heading", { name: "Zie wat aandacht vraagt en handel gecontroleerd" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Command Center" })).toBeVisible();
   const recoveryStorage = await page.evaluate(() => ({
     local: Object.keys(localStorage),
     session: Object.keys(sessionStorage),

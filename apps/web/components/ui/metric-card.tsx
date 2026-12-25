@@ -4,12 +4,12 @@ import { cn } from "@/lib/ui/cn";
 type MetricTone = "brand" | "success" | "warning" | "danger" | "governance" | "neutral";
 
 const toneClasses: Record<MetricTone, string> = {
-  brand: "text-brand bg-brand/10",
-  success: "text-success bg-success-soft",
-  warning: "text-warning bg-warning-soft",
-  danger: "text-danger bg-danger-soft",
-  governance: "text-governance bg-governance/10",
-  neutral: "text-muted bg-surface-raised",
+  brand: "text-brand",
+  success: "text-success",
+  warning: "text-warning",
+  danger: "text-danger",
+  governance: "text-governance",
+  neutral: "text-muted",
 };
 
 interface MetricCardProps {
@@ -24,15 +24,13 @@ interface MetricCardProps {
 export function MetricCard({ label, value, detail, icon: Icon, heading = false, tone = "brand", className }: MetricCardProps) {
   const Label = heading ? "h2" : "p";
   return (
-    <article className={cn("min-w-0 rounded-card border border-border/80 bg-surface px-3.5 py-4 shadow-card sm:p-5", className)}>
+    <article className={cn("min-w-0 border-l px-4 first:border-0", className)}>
       <div className="flex items-center gap-2">
-        {Icon ? <span className={cn("grid size-7 shrink-0 place-items-center rounded-md sm:size-8", toneClasses[tone])}>
-          <Icon size={15} aria-hidden="true" />
-        </span> : null}
-        <Label className="min-w-0 break-words text-xs font-semibold leading-tight text-muted">{label}</Label>
+        {Icon ? <Icon size={14} className="shrink-0 text-muted" aria-hidden="true" /> : null}
+        <Label className="text-xs text-muted">{label}</Label>
       </div>
-      <p className="mt-3 break-words text-2xl font-semibold leading-tight tracking-tight tabular-nums sm:text-3xl">{value}</p>
-      {detail ? <p className="mt-2 text-xs leading-relaxed text-muted">{detail}</p> : null}
+      <p className={cn("mt-1 break-words text-xl font-[400] tracking-tight tabular-nums", toneClasses[tone])}>{value}</p>
+      {detail ? <p className="mt-1 text-xs text-muted">{detail}</p> : null}
     </article>
   );
 }

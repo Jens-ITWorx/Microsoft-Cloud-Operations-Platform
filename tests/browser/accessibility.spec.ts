@@ -2,19 +2,19 @@ import { expect, test } from "@playwright/test";
 import { expectNoSeriousAccessibilityViolations } from "./accessibility";
 
 const releaseCriticalRoutes = [
-  ["/", "Zie wat aandacht vraagt en handel gecontroleerd"],
+  ["/", "Command Center"],
   ["/people/users", "Gebruikers"],
   ["/settings/providers", "Providers en mogelijkheden"],
   ["/operations/workflows", "Persistente workflows"],
   ["/operations", "Operationsplatform"],
   ["/security/governance", "Privilege, toegang en applicatierisico"],
-  ["/collaboration", "Samenwerking, berichten en domeingezondheid"],
-  ["/devices", "Apparaten, compliance en veilige acties"],
-  ["/azure/governance", "Governancebewijs, kostenzicht en veilige voorstellen"],
-  ["/security/operations", "Providerhealth, incidentregie en evidence-gebonden containment"],
-  ["/configuration/recovery", "Versleutelde baselines, verklaarbare drift en gecontroleerd herstel"],
-  ["/intelligence", "Zoek, diagnosticeer en rapporteer met zichtbare evidence"],
-  ["/security/findings", "Verklaarbare tenanthealth"],
+  ["/collaboration", "Samenwerking en domeinen"],
+  ["/devices", "Apparaten en compliance"],
+  ["/azure/governance", "Governance en kosten"],
+  ["/security/operations", "Incidenten en beheersmaatregelen"],
+  ["/configuration/recovery", "Configuratie en herstel"],
+  ["/intelligence", "Diagnose en rapportage"],
+  ["/security/findings", "Bevindingen"],
   ["/audit", "Onveranderbare audit"],
 ] as const;
 

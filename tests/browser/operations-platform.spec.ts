@@ -13,6 +13,19 @@ test.afterEach(async ({ page }) => {
   expect((page as Page & { browserErrors?: string[] }).browserErrors ?? []).toEqual([]);
 });
 
+async function ensurePlanningMode(page: Page) {
+  const mode = page.getByLabel("Werkmodus");
+  if (await mode.inputValue() !== "planning") {
+    await mode.selectOption("planning");
+    await Promise.all([
+      page.waitForResponse(response => response.url().endsWith("/api/v1/context/mode") && response.status() === 200),
+      page.getByRole("button", { name: "Toepassen" }).click(),
+    ]);
+  }
+  await expect(mode).toHaveValue("planning");
+  await expect(page.getByText("Planningsmodus", { exact: true })).toBeVisible();
+}
+
 function localDateInput(date: Date): string {
   const offset = date.getTimezoneOffset();
   return new Date(date.getTime() - offset * 60_000).toISOString().slice(0, 16);
@@ -27,12 +40,7 @@ test("Operationsplatform plant en start een persistente readback-only healthwork
   await expect(page.getByRole("heading", { name: "Notification hub" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Lifecycle jobs" })).toBeVisible();
 
-  await page.getByLabel("Werkmodus").selectOption("planning");
-  await Promise.all([
-    page.waitForResponse((response) => response.url().endsWith("/api/v1/context/mode") && response.status() === 200),
-    page.getByRole("button", { name: "Toepassen" }).click(),
-  ]);
-  await expect(page.getByText("Planningsmodus", { exact: true })).toBeVisible();
+  await ensurePlanningMode(page);
 
   const scheduleForm = page.getByRole("heading", { name: "Schedule maken" }).locator("xpath=ancestor::section[1]");
   await scheduleForm.getByLabel("Naam").fill("Browser tenant health");
@@ -61,11 +69,7 @@ test("Operationsplatform plant en start een persistente readback-only healthwork
 
 test("Operationsplatform toont separation of duties, notification, saved view en lifecycle", async ({ page }) => {
   await page.goto("/operations");
-  await page.getByLabel("Werkmodus").selectOption("planning");
-  await Promise.all([
-    page.waitForResponse((response) => response.url().endsWith("/api/v1/context/mode") && response.status() === 200),
-    page.getByRole("button", { name: "Toepassen" }).click(),
-  ]);
+  await ensurePlanningMode(page);
 
   const windowForm = page.getByRole("heading", { name: "Maintenance window" }).locator("xpath=ancestor::section[1]");
   await windowForm.getByLabel("Naam").fill("Browser offboarding window");

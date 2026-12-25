@@ -13,7 +13,8 @@ import {
   Workflow,
 } from "lucide-react";
 import Link from "next/link";
-import { FormEvent, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { FormEvent, Suspense, useRef, useState } from "react";
 import { DemoReadOnlyNotice } from "@/components/feedback/demo-read-only-notice";
 import { ProblemPanel } from "@/components/feedback/problem-panel";
 import { Button } from "@/components/ui/button";
@@ -35,19 +36,28 @@ import { useSessionAccess } from "@/lib/session/use-session-access";
 import { InlineLoading, PanelLoading } from "@/components/ui/loading-indicators";
 
 const terminalExportStates = new Set(["ready", "failed", "expired", "deleted"]);
+const sources = ["action", "inventory", "workflow", "export"];
+const statuses = ["queued", "running", "waiting", "succeeded", "partiallySucceeded", "failed", "cancelled", "ready"];
+const pageSize = 100;
 
-function statusTone(status: string): "success" | "attention" | "danger" | "neutral" {
+function statusTone(status: string): "success" | "danger" | "neutral" {
   if (["succeeded", "completed", "healthy", "ready", "connected"].includes(status)) return "success";
-  if (["failed", "critical", "offline", "expired"].includes(status)) return "danger";
-  if (["running", "queued", "waiting", "degraded", "partial"].includes(status)) return "attention";
+  if (["failed", "critical", "offline", "expired", "partiallySucceeded", "degraded", "partial"].includes(status)) return "danger";
   return "neutral";
 }
 
 export function OperationsConsole() {
+  return <Suspense fallback={<PanelLoading label="Operationele console laden…" />}><OperationsWorkspace /></Suspense>;
+}
+
+function OperationsWorkspace() {
   const queryClient = useQueryClient();
   const { isDemo } = useSessionAccess();
-  const [status, setStatus] = useState("");
-  const [sourceType, setSourceType] = useState("");
+  const search = useSearchParams();
+  const status = search.get("status") ?? "";
+  const sourceType = search.get("sourceType") ?? "";
+  const inspector = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement | null>(null);
   const [correlationDraft, setCorrelationDraft] = useState("");
   const [correlationId, setCorrelationId] = useState("");
   const [dataset, setDataset] = useState("audit");
@@ -58,33 +68,35 @@ export function OperationsConsole() {
 
   const overview = useQuery({
     queryKey: ["operations", "overview"],
-    queryFn: () => apiFetch<OperationsOverview>("/api/v1/operations/overview"),
-    refetchInterval: 10_000,
+    queryFn: ({ signal }) => apiFetch<OperationsOverview>("/api/v1/operations/overview", { signal }),
+    refetchInterval: 5_000,
   });
   const operations = useQuery({
     queryKey: ["operations", "jobs", status, sourceType],
-    queryFn: () => {
-      const parameters = new URLSearchParams({ pageSize: "100" });
+    queryFn: ({ signal }) => {
+      const parameters = new URLSearchParams({ pageSize: String(pageSize) });
       if (status) parameters.set("status", status);
       if (sourceType) parameters.set("sourceType", sourceType);
-      return apiFetch<OperationalJobCollection>(`/api/v1/operations/jobs?${parameters}`);
+      return apiFetch<OperationalJobCollection>(`/api/v1/operations/jobs?${parameters}`, { signal });
     },
     refetchInterval: 5_000,
   });
   const correlation = useQuery({
     queryKey: ["operations", "correlation", correlationId],
-    queryFn: () => apiFetch<CorrelationTrace>(
+    queryFn: ({ signal }) => apiFetch<CorrelationTrace>(
       `/api/v1/operations/correlations/${encodeURIComponent(correlationId)}`,
+      { signal },
     ),
     enabled: correlationId.length > 0,
+    refetchInterval: ({ state }) => state.error ? false : 5_000,
   });
   const exportStatus = useQuery({
     queryKey: ["exports", activeExportId],
-    queryFn: () => apiFetch<ExportRecord>(`/api/v1/exports/${activeExportId}`),
+    queryFn: ({ signal }) => apiFetch<ExportRecord>(`/api/v1/exports/${activeExportId}`, { signal }),
     enabled: activeExportId !== null,
     refetchInterval: (query) => {
       const current = query.state.data as ExportRecord | undefined;
-      return current && terminalExportStates.has(current.status) ? false : 500;
+      return query.state.error || (current && terminalExportStates.has(current.status)) ? false : 500;
     },
   });
 
@@ -148,7 +160,29 @@ export function OperationsConsole() {
 
   function submitCorrelation(event: FormEvent) {
     event.preventDefault();
-    setCorrelationId(correlationDraft.trim());
+    const requested = correlationDraft.trim();
+    trigger.current = null;
+    if (requested === correlationId) void correlation.refetch();
+    else setCorrelationId(requested);
+  }
+
+  function closeInspector() {
+    setCorrelationId("");
+    setCorrelationDraft("");
+    trigger.current?.focus();
+    trigger.current = null;
+  }
+
+  function updateFilters(nextStatus: string, nextSource: string) {
+    const url = new URL(window.location.href);
+    if (nextStatus) url.searchParams.set("status", nextStatus);
+    else url.searchParams.delete("status");
+    if (nextSource) url.searchParams.set("sourceType", nextSource);
+    else url.searchParams.delete("sourceType");
+    window.history.replaceState(null, "", url);
+    setCorrelationId("");
+    setCorrelationDraft("");
+    trigger.current = null;
   }
 
   function submitExport(event: FormEvent) {
@@ -159,12 +193,11 @@ export function OperationsConsole() {
 
   return (
     <div className="space-y-7">
-      <PageHeader eyebrow="Automation & Operations" title="Operationele console" description="Volg jobs, workers, inventoryruns en workflows onder één correlatie-ID. Supportdata is geredacteerd; parameters, providerpayloads en secrets worden niet getoond." actions={<Button
+      <PageHeader eyebrow="Automation & Operations" title="Operationele console" description="Selecteer een uitvoering voor de bijbehorende audit en wijzigingen." actions={<Button
           variant="secondary"
-          loading={overview.isFetching || operations.isFetching}
+          loading={overview.isLoading || operations.isLoading}
           onClick={() => {
-            void overview.refetch();
-            void operations.refetch();
+            void queryClient.invalidateQueries({ queryKey: ["operations"] });
           }}
         >
           <RefreshCw size={16} aria-hidden="true" />Vernieuwen
@@ -182,66 +215,80 @@ export function OperationsConsole() {
 
       {overview.data ? (
         <SummaryStrip label="Platformstatus" items={[
-          { label: "Auditintegriteit", value: overview.data.auditIntegrity.status, detail: `${overview.data.auditIntegrity.validCount}/${overview.data.auditIntegrity.checkedCount} events geldig`, icon: Activity, tone: overview.data.auditIntegrity.status === "healthy" ? "success" : "danger", heading: true },
-          { label: "Workers", value: overview.data.workers.length, detail: `${overview.data.workers.filter((worker) => worker.status === "healthy").length} gezond`, icon: PackageCheck, tone: overview.data.workers.every((worker) => worker.status === "healthy") ? "success" : "warning", heading: true },
-          { label: "Syncstatus", value: overview.data.latestSyncRuns.length, detail: `${overview.data.latestSyncRuns.filter((run) => run.status === "succeeded").length} geslaagd`, icon: Database, tone: "brand", heading: true },
-          { label: "Workflowhistory", value: overview.data.latestWorkflowRuns.length, detail: `${overview.data.latestWorkflowRuns.filter((run) => run.status === "waiting").length} wachtend`, icon: Workflow, tone: "neutral", heading: true },
+          { label: "Auditintegriteit", value: overview.data.auditIntegrity.status === "healthy" ? "Gezond" : overview.data.auditIntegrity.status, detail: overview.data.auditIntegrity.checkedCount ? `${overview.data.auditIntegrity.validCount}/${overview.data.auditIntegrity.checkedCount} events geldig` : "Geen events gecontroleerd", icon: Activity, tone: statusTone(overview.data.auditIntegrity.status), heading: true },
+          { label: "Workers", value: overview.data.workers.length, detail: `${overview.data.workers.filter((worker) => worker.status === "healthy").length} gezond`, icon: PackageCheck, tone: !overview.data.workers.length ? "neutral" : overview.data.workers.every((worker) => worker.status === "healthy") ? "success" : "warning", heading: true },
+          { label: "Syncstatus", value: overview.data.latestSyncRuns.length, detail: `${overview.data.latestSyncRuns.filter((run) => run.status === "succeeded").length} recente runs geslaagd`, icon: Database, tone: "brand", heading: true },
+          { label: "Workflowhistory", value: overview.data.latestWorkflowRuns.length, detail: `${overview.data.latestWorkflowRuns.filter((run) => run.status === "waiting").length} recente runs wachtend`, icon: Workflow, tone: "neutral", heading: true },
         ]} />
       ) : null}
 
-      <section className="grid gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(320px,0.8fr)]">
+      <section className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(290px,0.9fr)]"
+        onKeyDown={(event) => {
+          if (event.key === "Escape" && correlationId) {
+            event.preventDefault();
+            closeInspector();
+          }
+        }}>
         <Card>
-          <CardHeader icon={<History aria-hidden="true" />} title="Jobs en runs" description="Action, inventory, workflow en export" />
+          <CardHeader icon={<History aria-hidden="true" />} title="Jobs en runs" description="Acties, synchronisaties, workflows en exports." />
           <CardContent className="space-y-4">
             <div className="flex flex-wrap gap-3">
               <label className="text-sm">
                 <span className="mb-1 block font-medium">Status</span>
-                <select value={status} onChange={(event) => setStatus(event.target.value)} className="h-10 rounded-control border bg-surface px-3">
+                <select value={status} onChange={(event) => updateFilters(event.target.value, sourceType)} className="h-10 max-w-full rounded-control border bg-surface px-3">
                   <option value="">Alle statussen</option>
-                  <option value="queued">queued</option>
-                  <option value="running">running</option>
-                  <option value="waiting">waiting</option>
-                  <option value="succeeded">succeeded</option>
-                  <option value="failed">failed</option>
-                  <option value="ready">ready</option>
+                  {Array.from(new Set([...statuses, ...Object.keys(overview.data?.jobCounts ?? {}), status])).filter(Boolean).map((value) =>
+                    <option key={value} value={value}>{value}</option>
+                  )}
                 </select>
               </label>
               <label className="text-sm">
                 <span className="mb-1 block font-medium">Bron</span>
-                <select value={sourceType} onChange={(event) => setSourceType(event.target.value)} className="h-10 rounded-control border bg-surface px-3">
+                <select value={sourceType} onChange={(event) => updateFilters(status, event.target.value)} className="h-10 max-w-full rounded-control border bg-surface px-3">
                   <option value="">Alle bronnen</option>
-                  <option value="action">action</option>
-                  <option value="inventory">inventory</option>
-                  <option value="workflow">workflow</option>
-                  <option value="export">export</option>
+                  {Array.from(new Set([...sources, sourceType])).filter(Boolean).map((value) =>
+                    <option key={value} value={value}>{value}</option>
+                  )}
                 </select>
               </label>
+              {status || sourceType ? <Button variant="ghost" className="self-end" type="button" onClick={() => updateFilters("", "")}>Wis filters</Button> : null}
             </div>
             {operations.isLoading ? <InlineLoading label="Operations laden…" /> : null}
-            {operations.data?.items.length === 0 ? (
-              <p className="rounded-control bg-surface-raised p-4 text-sm text-muted">
-                Geen operations voor deze filters.
+            {operations.data ? (
+              <p className="text-xs tabular-nums text-muted" role="status">
+                {operations.data.items.length} getoond · maximaal {pageSize} resultaten uit de laatste {pageSize} per bron
               </p>
             ) : null}
-            <ul className="divide-y">
+            {operations.data?.items.length === 0 ? (
+              <p className="rounded-control bg-surface-raised p-4 text-sm text-muted">
+                {status || sourceType ? "Geen recente uitvoeringen voor deze filters." : "Er zijn nog geen uitvoeringen."}
+              </p>
+            ) : null}
+            <ul className="max-h-[55vh] divide-y overflow-y-auto">
               {operations.data?.items.map((operation) => (
-                <li key={`${operation.sourceType}-${operation.id}`} className="py-4">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <p className="font-medium">{operation.operationCode}</p>
-                      <p className="mt-1 font-mono text-xs text-muted">{operation.correlationId}</p>
-                    </div>
-                    <div className="flex gap-2">
+                <li key={`${operation.sourceType}-${operation.id}`}>
+                  <button type="button" aria-controls="job-inspector"
+                    aria-pressed={operation.correlationId === correlationId}
+                    className="flex w-full flex-wrap items-center justify-between gap-2 border-l-2 border-transparent px-3 py-3 text-left hover:bg-surface-raised focus-visible:-outline-offset-2 aria-pressed:border-brand aria-pressed:bg-brand/5"
+                    onClick={(event) => {
+                      trigger.current = event.currentTarget;
+                      setCorrelationDraft(operation.correlationId);
+                      setCorrelationId(operation.correlationId);
+                      inspector.current?.focus();
+                    }}>
+                    <span className="min-w-0 text-sm [overflow-wrap:anywhere]">
+                      {operation.operationCode}
+                      <span className="mt-1 block text-xs tabular-nums text-muted">
+                        {new Date(operation.createdAt).toLocaleString("nl-BE")} · {operation.attempts} {operation.attempts === 1 ? "poging" : "pogingen"}
+                      </span>
+                    </span>
+                    <span className="flex flex-wrap gap-2">
                       <StatusBadge tone="neutral">{operation.sourceType}</StatusBadge>
                       <StatusBadge tone={statusTone(operation.status)}>{operation.status}</StatusBadge>
-                    </div>
-                  </div>
-                  <p className="mt-2 text-xs text-muted">
-                    {new Date(operation.createdAt).toLocaleString("nl-BE")} · poging {operation.attempts}
-                    {operation.workerId ? ` · ${operation.workerId}` : ""}
-                  </p>
+                    </span>
+                  </button>
                   {operation.sourceType === "workflow" ? (
-                    <Link className="mt-2 inline-block text-sm font-medium text-brand hover:underline" href={`/operations/workflows/${operation.id}`}>
+                    <Link className="mb-2 ml-3 inline-block text-sm text-brand hover:underline" href={`/operations/workflows/${operation.id}`}>
                       Open workflowrun
                     </Link>
                   ) : null}
@@ -251,41 +298,56 @@ export function OperationsConsole() {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader icon={<Search aria-hidden="true" />} title="Correlatie zoeken" description="Audit, changes en operations" />
-          <CardContent className="space-y-4">
-            <form onSubmit={submitCorrelation} className="space-y-3">
-              <label htmlFor="correlation-id" className="block text-sm font-medium">Correlatie-ID</label>
-              <input
-                id="correlation-id"
-                value={correlationDraft}
-                onChange={(event) => setCorrelationDraft(event.target.value)}
-                className="h-10 w-full rounded-control border bg-surface px-3 font-mono text-sm"
-                maxLength={200}
-                placeholder="Bijv. workflow- of jobcorrelatie"
-              />
-              <Button type="submit" disabled={correlationDraft.trim().length === 0} loading={correlation.isFetching}>
-                <Search size={16} aria-hidden="true" />Zoeken
-              </Button>
-            </form>
-            {correlation.data ? (
-              <div className="rounded-control bg-surface-raised p-4 text-sm">
-                <p className="font-medium">{correlation.data.correlationId}</p>
-                <p className="mt-2 text-muted">
-                  {correlation.data.auditEvents.length} audit · {correlation.data.changeRecords.length} changes · {correlation.data.operations.length} operations
-                </p>
-                <Link className="mt-3 inline-block font-medium text-brand hover:underline" href={`/audit?correlationId=${encodeURIComponent(correlation.data.correlationId)}`}>
-                  Open volledige audittijdlijn
-                </Link>
-              </div>
-            ) : null}
-          </CardContent>
-        </Card>
+        <div id="job-inspector" role="region" aria-label="Uitvoering inspecteren" className="min-w-0 scroll-mt-32" ref={inspector} tabIndex={-1}>
+          <Card>
+            <CardHeader icon={<Search aria-hidden="true" />} title="Correlatie zoeken" />
+            <CardContent className="space-y-4">
+              <form onSubmit={submitCorrelation} className="space-y-3">
+                <label htmlFor="correlation-id" className="block text-sm font-medium">Correlatie-ID</label>
+                <input
+                  id="correlation-id"
+                  value={correlationDraft}
+                  onChange={(event) => setCorrelationDraft(event.target.value)}
+                  className="h-10 w-full rounded-control border bg-surface px-3 font-mono text-sm"
+                  maxLength={200}
+                  placeholder="Bijv. workflow- of jobcorrelatie"
+                />
+                <Button type="submit" disabled={correlationDraft.trim().length === 0} loading={correlation.isLoading}>
+                  <Search size={16} aria-hidden="true" />Zoeken
+                </Button>
+                {correlationId ? <Button type="button" variant="ghost" onClick={closeInspector}>Sluiten</Button> : null}
+              </form>
+              {correlation.data ? (
+                <div className="border-t pt-4 text-sm [overflow-wrap:anywhere]">
+                  <p className="font-mono text-xs">{correlation.data.correlationId}</p>
+                  <p className="mt-2 text-muted">
+                    {correlation.data.auditEvents.length} auditgebeurtenissen · {correlation.data.changeRecords.length} wijzigingen · {correlation.data.operations.length} gekoppelde uitvoeringen
+                  </p>
+                  <ul className="mt-2 max-h-60 divide-y overflow-y-auto">
+                    {correlation.data.operations.map((entry) => (
+                      <li key={`${entry.sourceType}-${entry.id}`} className="space-y-1 py-2">
+                        <div className="flex flex-wrap justify-between gap-2">
+                          {entry.operationCode}<StatusBadge tone={statusTone(entry.status)}>{entry.status}</StatusBadge>
+                        </div>
+                        <p className="text-xs text-muted">Start {new Date(entry.createdAt).toLocaleString("nl-BE")}</p>
+                        {entry.completedAt ? <p className="text-xs text-muted">Einde {new Date(entry.completedAt).toLocaleString("nl-BE")}</p> : null}
+                        {entry.workerId ? <p className="font-mono text-xs text-muted">{entry.workerId}</p> : null}
+                      </li>
+                    ))}
+                  </ul>
+                  <Link className="mt-3 inline-block font-medium text-brand hover:underline" href={`/audit?correlationId=${encodeURIComponent(correlation.data.correlationId)}`}>
+                    Open volledige audittijdlijn
+                  </Link>
+                </div>
+              ) : null}
+            </CardContent>
+          </Card>
+        </div>
       </section>
 
       <section className="grid gap-6 lg:grid-cols-2">
         <Card>
-          <CardHeader icon={<Download aria-hidden="true" />} title="Gecontroleerde export" description="Allowlisted velden, redaction en expiry" />
+          <CardHeader icon={<Download aria-hidden="true" />} title="Gecontroleerde export" description="Kies een gegevensbron en vermeld het doel." />
           <CardContent>
             <form onSubmit={submitExport} className="grid gap-4 sm:grid-cols-2">
               <fieldset disabled={isDemo} className="contents">
@@ -338,7 +400,7 @@ export function OperationsConsole() {
         </Card>
 
         <Card>
-          <CardHeader icon={<ShieldCheck aria-hidden="true" />} title="Exportstatus" description="15 minuten beschikbaar, éénmalige grant" />
+          <CardHeader icon={<ShieldCheck aria-hidden="true" />} title="Exportstatus" description="De vervaltijd staat bij de export." />
           <CardContent className="space-y-4">
             {!activeExportId ? <p className="text-sm text-muted">Nog geen export in deze sessie aangemaakt.</p> : null}
             {exportStatus.data ? (

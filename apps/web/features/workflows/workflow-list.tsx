@@ -48,7 +48,7 @@ export function WorkflowList() {
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Automation & Operations · Provider/action composition" title="Persistente workflows" description="Preview de volledige impact, bevestig de bevroren targetset en volg iedere typed stap, retry, wachtstate en terminal rapport." actions={<Button variant="secondary" loading={definitions.isFetching} onClick={() => void definitions.refetch()}>
+      <PageHeader eyebrow="Automation & Operations" title="Persistente workflows" description="Kies een workflow en controleer de impact voordat je de uitvoering bevestigt." actions={<Button variant="secondary" loading={definitions.isFetching} onClick={() => void definitions.refetch()}>
           <RefreshCw size={16} aria-hidden="true" />Vernieuwen
         </Button>} />
 
@@ -63,7 +63,7 @@ export function WorkflowList() {
           { label: "Hoog risico", value: currentDefinitions.filter((item) => item.risk === "high").length, detail: "Altijd preview en bevestiging", icon: ShieldCheck, tone: "warning" },
           { label: "Versies", value: new Set(definitions.data.map((item) => `${item.code}:${item.version}`)).size, detail: "Hashgebonden uitvoeringscontract", icon: LockKeyhole, tone: "neutral" },
         ]} />
-        <InspectorLayout inspector={<ContextInspector title="Uitvoeringscontract" description="De visuele catalogus verandert het versioned workflowcontract niet."><ol className="space-y-3 text-sm"><li><strong>1. Preview</strong><p className="text-xs text-muted">Targets, impact en providervoorwaarden worden bevroren.</p></li><li><strong>2. Bevestiging</strong><p className="text-xs text-muted">Risk bepaalt de vereiste confirmation.</p></li><li><strong>3. Persistente run</strong><p className="text-xs text-muted">Retries, wachtstates en compensatie overleven restart.</p></li><li><strong>4. Rapport</strong><p className="text-xs text-muted">Validation, change record en audit sluiten de run af.</p></li></ol></ContextInspector>}>
+        <InspectorLayout inspector={<ContextInspector title="Uitvoeringscontract" description="Zo verloopt een gecontroleerde uitvoering."><ol className="space-y-3 text-sm"><li><strong>1. Preview</strong><p className="text-xs text-muted">Targets, impact en providervoorwaarden worden bevroren.</p></li><li><strong>2. Bevestiging</strong><p className="text-xs text-muted">Het risico bepaalt hoe je bevestigt.</p></li><li><strong>3. Persistente run</strong><p className="text-xs text-muted">Na een herstart blijven eerdere stappen bewaard.</p></li><li><strong>4. Rapport</strong><p className="text-xs text-muted">Bekijk de validatie, wijzigingen en openstaande acties.</p></li></ol></ContextInspector>}>
         <section aria-label="Beschikbare workflows" className="grid gap-5 lg:grid-cols-2">
           {currentDefinitions.map((definition) => (
             <Card key={`${definition.code}-${definition.version}`}>

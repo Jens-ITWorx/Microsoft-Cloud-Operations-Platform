@@ -17,8 +17,8 @@ interface OperationalCardProps {
 function tone(status?: string): "success" | "attention" | "danger" | "neutral" {
   if (!status) return "neutral";
   const normalized = status.toLowerCase();
-  if (["critical", "high", "failed", "blocked", "open"].includes(normalized)) return "danger";
-  if (["medium", "warning", "pending", "assigned", "inprogress"].includes(normalized)) return "attention";
+  if (["critical", "high", "failed", "blocked"].includes(normalized)) return "danger";
+  if (["medium", "warning", "pending", "assigned", "inprogress", "open"].includes(normalized)) return "attention";
   if (["healthy", "succeeded", "resolved", "approved", "closed"].includes(normalized)) return "success";
   return "neutral";
 }
@@ -64,12 +64,12 @@ export function FindingCard({ title, severity, code, detail, action }: { title: 
 }
 
 export function JobProgress({ label, status, current, total, detail, className }: { label: string; status: string; current: number; total: number; detail?: ReactNode; className?: string }) {
-  const percentage = total > 0 ? Math.min(100, Math.round((current / total) * 100)) : 0;
+  const percentage = total > 0 && current >= 0 && current <= total ? Math.round((current / total) * 100) : null;
   return (
-    <section aria-label={label} className={cn("rounded-control border bg-surface-raised p-3", className)}>
+    <section data-running={status === "running"} aria-label={label} className={cn("rounded-control border bg-surface-raised p-3", className)}>
       <div className="flex items-center justify-between gap-3"><span className="inline-flex items-center gap-2 text-sm font-semibold"><Workflow size={16} className="text-brand" aria-hidden="true" />{label}</span><StatusBadge tone={tone(status)}>{status}</StatusBadge></div>
-      <div className="mt-3 h-2 overflow-hidden rounded-full bg-surface"><div className="h-full rounded-full bg-brand transition-[width]" style={{ width: `${percentage}%` }} /></div>
-      <div className="mt-2 flex items-center justify-between gap-3 text-xs text-muted"><span className="font-mono tabular-nums">{current}/{total} · {percentage}%</span>{detail}</div>
+      {percentage !== null ? <progress className="mt-3 h-1 w-full accent-success" aria-label={label} value={current} max={total} /> : null}
+      <div className="mt-2 flex items-center justify-between gap-3 text-xs text-muted"><span className="font-mono tabular-nums">{percentage === null ? "Aantal stappen onbekend" : `${current}/${total} · ${percentage}%`}</span>{detail}</div>
     </section>
   );
 }

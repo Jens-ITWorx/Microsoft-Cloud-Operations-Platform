@@ -24,8 +24,8 @@ export function ObjectTabs({
 }) {
   const rendersTabs = mode === "tabs";
   return (
-    <div className={cn("shell-scrollbar overflow-x-auto rounded-card border border-border/70 bg-surface-subtle p-1.5 shadow-card", className)}>
-      <div aria-label={label} role={rendersTabs ? "tablist" : "group"} className="flex min-w-max gap-1 lg:min-w-0 lg:flex-wrap">
+    <div className={cn("shell-scrollbar overflow-x-auto border-b", className)}>
+      <div aria-label={label} role={rendersTabs ? "tablist" : "group"} className="flex min-w-max gap-1">
         {tabs.map((tab) => (
           <button
             key={tab.id}
@@ -35,9 +35,9 @@ export function ObjectTabs({
             aria-pressed={rendersTabs ? undefined : activeTab === tab.id}
             onClick={() => onChange(tab.id)}
             className={cn(
-              "flex min-h-10 shrink-0 snap-start items-center gap-2 rounded-control border px-3 text-sm font-medium transition-colors",
+              "flex min-h-10 shrink-0 snap-start items-center gap-2 border-b-2 px-2.5 text-sm font-medium transition-colors",
               activeTab === tab.id
-                ? "border-brand/25 bg-brand/10 font-semibold text-brand shadow-sm"
+                ? "border-brand text-brand"
                 : "border-transparent text-muted hover:bg-surface-raised hover:text-ink",
             )}
           >

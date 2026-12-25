@@ -3,7 +3,7 @@ import { cn } from "@/lib/ui/cn";
 
 export function ContextInspector({ title, description, children, actions, className }: { title: string; description?: string; children: ReactNode; actions?: ReactNode; className?: string }) {
   return (
-    <aside className={cn("self-start rounded-card border bg-surface shadow-card xl:sticky xl:top-4", className)}>
+    <aside className={cn("work-section min-w-0 self-start border-l", className)}>
       <header className="border-b px-4 py-3">
         <h2 className="font-semibold tracking-tight">{title}</h2>
         {description ? <p className="mt-1 text-xs leading-5 text-muted">{description}</p> : null}

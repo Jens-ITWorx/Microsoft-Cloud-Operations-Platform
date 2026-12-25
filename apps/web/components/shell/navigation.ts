@@ -118,7 +118,7 @@ export function navigationForRoles(roles: readonly string[]) {
 
 function itemMatches(pathname: string, item: NavigationItem) {
   if (item.href === "/") return pathname === "/";
-  if (item.href === "/settings") return pathname === "/settings";
+  if (item.href === "/settings" || item.href === "/operations") return pathname === item.href;
   return pathname === item.href
     || pathname.startsWith(`${item.href}/`)
     || item.aliases?.some((alias) => pathname === alias || pathname.startsWith(`${alias}/`));

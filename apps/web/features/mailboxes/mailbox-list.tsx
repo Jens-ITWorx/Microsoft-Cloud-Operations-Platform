@@ -27,10 +27,10 @@ export function MailboxList() {
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Collaboration & Messaging · Exchange Online" title="Mailboxinventaris" description="Mailboxtype, adressen, quota, forwarding en delegaties zonder berichtinhoud of automatische-antwoordteksten op te slaan." actions={<Link className="rounded-control border bg-surface px-4 py-2 text-sm font-semibold hover:border-brand/40 hover:bg-surface-raised" href="/settings/providers">Provider en synchronisatie beheren</Link>} />
+      <PageHeader eyebrow="Collaboration & Messaging · Exchange Online" title="Mailboxinventaris" description="Controleer adressen, quota, doorsturing en delegaties." actions={<Link className="rounded-control border bg-surface px-4 py-2 text-sm font-semibold hover:border-brand/40 hover:bg-surface-raised" href="/settings/providers">Provider en synchronisatie beheren</Link>} />
 
       <FilterBar result={queryString ? "Server-side filters actief" : "Alle mailboxen"}>
-          <form action={pathname} className="grid w-full gap-3 md:grid-cols-[minmax(240px,1fr)_minmax(180px,auto)_minmax(180px,auto)_auto]">
+          <form action={pathname} className="grid w-full gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(160px,auto)_minmax(180px,auto)_auto]">
             <label>
               <span className="sr-only">Mailbox zoeken</span>
               <input name="q" defaultValue={searchParams.get("q") ?? ""} className="h-10 w-full rounded-control border bg-surface px-3 text-sm" placeholder="Naam, SMTP-adres of object-id" />
@@ -64,7 +64,7 @@ export function MailboxList() {
       {results.data ? (
         <>
           {results.data.diagnostics.map((diagnostic) => (
-            <div key={diagnostic} className="flex gap-2 rounded-card border border-warning bg-warning-soft p-4 text-sm text-warning">
+            <div key={diagnostic} className="flex items-start gap-2 text-xs text-muted">
               <ShieldAlert className="mt-0.5 shrink-0" size={17} aria-hidden="true" />{diagnostic}
             </div>
           ))}
@@ -102,7 +102,7 @@ export function MailboxList() {
                         <DataTableCell>{formatBytes(mailbox.totalItemSizeBytes)} / {formatBytes(mailbox.prohibitSendQuotaBytes)}</DataTableCell>
                         <DataTableCell><StatusBadge tone={mailbox.externalForwardingEnabled ? "danger" : "success"}>{mailbox.externalForwardingEnabled ? "Extern actief" : "Niet extern"}</StatusBadge></DataTableCell>
                         <DataTableCell><span className="block">{mailbox.freshness.state}</span><span className="text-xs text-muted">{formatDate(mailbox.freshness.collectedAt)}</span></DataTableCell>
-                        <DataTableCell className="text-right"><Link aria-label={`Open ${mailbox.displayName}`} className="inline-flex items-center gap-1 font-medium text-brand hover:underline" href={`/mailboxes/${mailbox.id}?returnTo=${encodeURIComponent(returnTo)}`}>Open <ArrowRight size={15} aria-hidden="true" /></Link></DataTableCell>
+                        <DataTableCell className="text-right"><Link aria-label={`Open ${mailbox.displayName}`} className="row-target inline-flex items-center gap-1 font-medium text-brand hover:underline" href={`/mailboxes/${mailbox.id}?returnTo=${encodeURIComponent(returnTo)}`}>Open <ArrowRight size={15} aria-hidden="true" /></Link></DataTableCell>
                       </DataTableRow>
                     ))}
                   </tbody>

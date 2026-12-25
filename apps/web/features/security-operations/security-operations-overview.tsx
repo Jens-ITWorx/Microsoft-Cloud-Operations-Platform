@@ -296,7 +296,7 @@ export function SecurityOperationsOverview() {
     <div className="space-y-8">
       <PageHeader
         eyebrow="Security Operations"
-        title="Providerhealth, incidentregie en evidence-gebonden containment"
+        title="Incidenten en beheersmaatregelen"
         description="Microsoft 365, Defender, Purview, Azure Health en Sentinel blijven onafhankelijke read-only signalen. Interne incidenten sluiten nooit autonoom; evidence blijft versleuteld en containment composeert alleen bestaande typed useracties."
         actions={<Button disabled={isDemo} onClick={() => sync.mutate([])} loading={sync.isPending}>
           <RefreshCw size={17} aria-hidden="true" /> Beschikbare collecties vernieuwen

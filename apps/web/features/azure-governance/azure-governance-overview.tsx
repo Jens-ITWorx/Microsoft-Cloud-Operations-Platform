@@ -109,7 +109,7 @@ export function AzureGovernanceOverview() {
 
   return (
     <div className="space-y-8">
-      <PageHeader eyebrow="Azure Governance & FinOps" title="Governancebewijs, kostenzicht en veilige voorstellen" description="RBAC, Policy, locks, exposure, Advisor, backup, hygiene, budgets en kosten blijven tenantgescopet en read-first. Optimization proposals zijn bewijs—geen toestemming voor providerwrites." actions={<Button onClick={() => sync.mutate([])} loading={sync.isPending} disabled={isDemo}>
+      <PageHeader eyebrow="Azure Governance & FinOps" title="Governance en kosten" description="RBAC, Policy, locks, exposure, Advisor, backup, hygiene, budgets en kosten blijven tenantgescopet en read-first. Optimization proposals zijn bewijs—geen toestemming voor providerwrites." actions={<Button onClick={() => sync.mutate([])} loading={sync.isPending} disabled={isDemo}>
           <RefreshCw size={17} aria-hidden="true" /> Alle collecties vernieuwen
         </Button>} />
 

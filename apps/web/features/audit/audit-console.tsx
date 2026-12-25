@@ -140,7 +140,7 @@ export function AuditConsole() {
 
   return (
     <div className="space-y-7">
-      <PageHeader eyebrow="Audit en bewijs" title="Onveranderbare audit" description="Volg wie wat deed, met welk resultaat en binnen welke correlatie. De tijdlijn toont maximaal de 200 meest recente treffers; gebruik de filters om specifieke oudere evidence gericht terug te vinden." />
+      <PageHeader eyebrow="Audit en bewijs" title="Onveranderbare audit" description="Volg wie een wijziging uitvoerde en met welk resultaat. De tijdlijn toont maximaal 200 recente treffers." />
 
       {errors.map((error) => (
         <ProblemPanel key={`${error.problem.code}-${error.problem.detail}`} problem={error.problem} />

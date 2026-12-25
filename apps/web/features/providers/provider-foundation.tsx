@@ -187,7 +187,7 @@ export function ProviderFoundation() {
   const providerSummary = summarizeProviders(providerItems);
   const connectedProviders = providerSummary.connected.length;
   const availableCapabilities = capabilityItems.filter((capability) => capability.availability === "available").length;
-  const providerHealthPercent = providerSummary.active.length > 0 ? (connectedProviders / providerSummary.active.length) * 100 : 100;
+  const providerHealthPercent = providerSummary.active.length > 0 ? (connectedProviders / providerSummary.active.length) * 100 : null;
   const capabilityPercent = capabilityItems.length > 0 ? (availableCapabilities / capabilityItems.length) * 100 : 0;
 
   function submitRun(event: FormEvent<HTMLFormElement>) {

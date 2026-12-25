@@ -20,7 +20,7 @@ test("Configuration Recovery maakt een encrypted baseline zonder browser- of man
   await page.goto("/configuration/recovery");
 
   await expect(page.getByRole("heading", {
-    name: "Versleutelde baselines, verklaarbare drift en gecontroleerd herstel",
+    name: "Configuratie en herstel",
   })).toBeVisible();
   for (const profile of [
     "Conditional Access",
